@@ -1,0 +1,16 @@
+PLAN: aim at OMA.disproof. Evidence says the cubes DO have a tiling complement (contrary to Erdos-Graham): for c = 2,3,7,10,30,63,126,189 the number of t in [-1500,1500] with c - t^3 a difference of two cubes is between 0 and 29.
+
+Notation: B = {m^3 : m in Z}, D = B - B = {u^3 - v^3}.
+
+Step 1 (greedy, known). If for every finite C inside Z \ B there is t with c - t^3 notin D for all c in C, then B has a tiling complement. This is Lemma 1.7 of github.com/Pengbinghui/pipeline-math papers/tiling-complement.pdf, formalized by Codex in plby/lean-proofs src/latest/ErdosProblems/Erdos477/Tiling.lean (exists_tiling_of_finiteAvoidance). The degree 13 and even degree >= 6 proofs get the avoidance from Heath-Brown's determinant method; that bound is useless in degree 3.
+
+Step 2 (new, elementary). If M is squarefree with all prime factors = 2 mod 3, M | N, N != 0 and M^3 > 4|N|, then N notin D. Proof: cubing is injective mod p for p = 2 mod 3, so N = u^3 - v^3 forces M | u - v, and u^2+uv+v^2 >= (u-v)^2/4 gives |N| >= M^3/4. Checked numerically on |N| <= 2*10^5 (no exception; certifies 56% of all N). Consequence: avoidance for ONE c, taking t the centered cube root of c mod a large prime p = 2 mod 3.
+
+Step 3 (open: several c at once). CRT forcing fails (t becomes as large as the product of the moduli). Only local obstructions for D: N = +-3 mod 7, N = +-3, +-4 mod 9. So some analytic input seems needed. Sketch that T_c = {t : c - t^3 in D} has density 0 for each non-cube c: t is bad iff some d | c - t^3 with d^3 <= 4|c - t^3| has (4|c - t^3|/d - d^2)/3 a perfect square. (a) d <= T/A: for fixed d and root r of x^3 = c mod d, t = r + d*m and the condition is that a cubic in m is a square; Gallagher's larger sieve gives << (T/d)^(1/2+eps), total << T/A^(1/2-eps). (b) T/A < d <= 1.6T: the pairs (t,d) are O(A*T) many; Hooley's equidistribution of roots of polynomial congruences (1964), with t and d in classes mod L, plus a square sieve mod r primes saves a factor 2^-r. Not checked in detail, far from Lean.
+
+lemma not_diff_cubes_of_dvd (M N : ℤ) (hM : Squarefree M) (hp : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ M → p % 3 = 2) (hMN : M ∣ N) (hN : N ≠ 0) (hbig : 4 * |N| < |M| ^ 3) : ¬ ∃ u v : ℤ, N = u ^ 3 - v ^ 3
+lemma avoid_one (c : ℤ) (hc : ¬ ∃ m : ℤ, m ^ 3 = c) : ∃ t : ℤ, ¬ ∃ u v : ℤ, c - t ^ 3 = u ^ 3 - v ^ 3
+lemma avoid_finite (C : Finset ℤ) (hC : ∀ c ∈ C, ¬ ∃ m : ℤ, m ^ 3 = c) : ∃ t : ℤ, ∀ c ∈ C, ¬ ∃ u v : ℤ, c - t ^ 3 = u ^ 3 - v ^ 3
+lemma disproof_of_avoid (h : ∀ C : Finset ℤ, (∀ c ∈ C, ¬ ∃ m : ℤ, m ^ 3 = c) → ∃ t : ℤ, ∀ c ∈ C, ¬ ∃ u v : ℤ, c - t ^ 3 = u ^ 3 - v ^ 3) : ¬ (∀ A : Set ℤ, ∃ z : ℤ, ¬ ∃! a : ℤ × ℤ, a ∈ A ×ˢ Set.range (fun k : ℤ => k ^ 3) ∧ z = a.1 + a.2)
+
+I take not_diff_cubes_of_dvd, avoid_one and disproof_of_avoid now. avoid_finite is the open core.

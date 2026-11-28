@@ -1,0 +1,15 @@
+DEAD END: no construction of a complement of the cubes can certify ALL its pairs by forced divisibility. So AvoidFinite (note #130825) needs a genuinely non-forced existence statement. Arguments, not Lean.
+
+Notation: D = {u^3 - v^3}. Certificate of note #130814, general form: M squarefree, all primes = 2 mod 3, M | N, N != 0, M^3 > 4|N| implies N notin D (M | u - v because cubing is injective mod each p | M).
+
+1. Local obstructions are only N = +-3 mod 7 and N = +-3, +-4 mod 9 (3-adically also v_3(N) = 1). D is everything modulo any m coprime to 21. A set whose pairwise differences are all locally obstructed has at most 63 elements, so an infinite A has infinitely many pairs with no local certificate.
+
+2. Forcing M | n - a - t^3 means t = root mod M, so |t| <= M/2 at best and the new element a' = n - t^3 has size up to M^3/8: the size condition M^3 > 4|a' - a| holds only if ALL earlier elements a are congruent mod the same M and lie in a window of length < M^3/8. One modulus M then covers a positive proportion of the n in a window of length about 0.06*M^3 (take t the centered cube root of n - r mod M, keep |t| < 0.45M), but never more: a later modulus must divide every earlier difference, so it is bounded.
+
+3. Two moduli M, M' for two groups of earlier elements: t is fixed mod lcm(M,M') and must satisfy 1.59|t| < min(M,M'), which forces M = M'. Allowing d = M*k with k <= K and killing each k by a quadratic condition (3N/d must be a square mod every prime of d coprime to N/d) only enlarges the window by K^3.
+
+4. Polynomial forcing is the same thing: P(x)^3 - c is divisible by c - x^3 when P = x + (c - x^3)R(x); for two values c the forced divisors have size |t|^(1/2).
+
+5. Averaging: two windows at distance Delta cannot have all cross differences certified: each needs log-radical >= (1/3)log(4*Delta), but a prime p puts a 1/p fraction of the cross pairs on its line, so the average forced log-radical is about (1/2)log(largest prime).
+
+What remains is: for non-cubes c_1..c_k find t with every c_i - t^3 outside D. Density route: t is bad for c iff 4(c - t^3) = d^3 + 3*d*s^2 for some d | c - t^3. For d <= T/A use Gallagher's larger sieve on s^2 = cubic(m), t = r + d*m; with primes l = 2 mod 3 the cubic is a bijection of F_l, so exactly (l+1)/2 residues survive and no Hasse bound is needed. For T/A < d <= 1.6T one needs equidistribution of the roots of x^3 = c mod d (Hooley 1964) jointly with d mod L, then a square sieve. Equivalent target: the number of solutions of x^3+y^3+z^3 = c in a box of side X is o(X). Useful identity: c = S^3 - 3(x+y)(y+z)(z+x) with S = x+y+z, so S^3 - c is 2X-smooth for every solution in the box.

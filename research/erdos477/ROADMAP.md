@@ -1,0 +1,144 @@
+# Feuille de route Lean pour le #477 (variante X³)
+
+But final : `theorem OMA.disproof : ¬ (type_of% @Erdos477.erdos_477.variants.X_pow_three)`,
+sans `sorry`, avec les seuls axiomes propext, Classical.choice, Quot.sound.
+
+Référence mathématique : `PROOF.md` (théorème A et corollaire B).
+
+## Fait (compilé, axiomes standard)
+
+| Fichier | Contenu |
+|---|---|
+| `lean/e477_lemma.lean` | cube injectif mod p ≡ 2 (3) ; lemme clé ; évitement pour un seul c |
+| `lean/e477_reduction.lean` | `AvoidFinite → ¬ X_pow_three` (critère glouton) |
+| `lean/e477_pairs.lean` | section 1 (couples (t, d)) ; lemme 1 (bijection φ) |
+
+## Reste à faire, par ordre de dépendance
+
+Chaque jalon est un fichier Lean autonome qui compile. Les tailles sont des estimations grossières.
+
+1. **Corollaire B à partir du théorème A** (court). Énoncer A sous la forme minimale utile :
+   pour tout non-cube c et tout ε > 0, #{|t| ≤ T : t ∈ T_c} ≤ εT pour T assez grand. En déduire `AvoidFinite`.
+2. **Lemme 3** (cas s = 0, équation t³ + 2u³ = c). Élémentaire. ~300 lignes.
+3. **Lemme 2** (crible des carrés pour les petits d). Sommes de caractères complètes nulles (lemme 1),
+   périodicité, inégalité du crible. Demande (P) sous forme quantitative. ~1500 lignes.
+4. **(P) et Mertens dans les progressions modulo 3.** Mertens classique, puis caractère modulo 3 avec
+   L(1, χ) = π/(3√3) ≠ 0. ~2000 lignes, selon ce que Mathlib contient déjà.
+5. **(M) : Mertens pour le corps cubique Q(c^{1/3}).** Le plus lourd des prérequis. Deux voies :
+   a. formule du nombre de classes de Mathlib (pôle simple de ζ_K), produit eulérien, théorème de
+      Kummer–Dedekind pour relier idéaux premiers de degré 1 et racines, puis argument taubérien ;
+   b. caractère de Hecke cubique sur Z[ω] (réciprocité cubique à formaliser).
+   Plusieurs milliers de lignes dans les deux cas.
+6. **(Sh) : borne de type Brun–Titchmarsh pour ν sur les entiers sans petit facteur premier, dans une
+   classe de congruence.** Version ad hoc suffisante (crible de Selberg ou de Brun). ~3000 lignes.
+7. **Lemme 4** (borne de Hooley). Factorisation chinoise des sommes, second moment, astuce de Rankin,
+   produit eulérien. ~2500 lignes.
+8. **(V)** : inégalité d'Erdős–Turán–Koksma (ou lemme de Vaaler affaibli : un polynôme trigonométrique
+   majorant suffit). ~1000 lignes.
+9. **Lemme 5 et section 8** : comptage dans les classes, assemblage. ~2000 lignes.
+10. **Fichier final** conforme aux règles du correcteur (un seul fichier, aucun guillemet double,
+    30 minutes de vérification au plus, environ 7 Go de mémoire).
+
+Total estimé : 15 000 à 25 000 lignes de Lean. C'est l'échelle d'un projet de formalisation de plusieurs
+semaines, avec un risque réel sur les jalons 5 et 6.
+
+## Règles de travail
+
+- Ne formaliser une étape qu'une fois `PROOF.md` relu et corrigé pour cette étape.
+- Chercher d'abord dans Mathlib (noms exacts) avant de reprouver.
+- Garder chaque jalon indépendant, avec ses hypothèses explicites, pour pouvoir avancer dans le désordre.
+
+## Mise à jour après relecture (2026-11-28)
+
+Jalon 1 fait : `lean/e477_density.lean` prouve `avoid_of_density : DensityZero → (évitement simultané)`.
+Avec `e477_reduction.lean`, tout le problème est donc ramené, en Lean, à l'énoncé `DensityZero` :
+
+    ∀ c non-cube, ∀ k, ∃ T₀, ∀ T ≥ T₀,  k * #{t ∈ [-T, T] : c - t³ ∈ D} ≤ T.
+
+### Simplifications à utiliser pour la formalisation (forme « ε », sans taux explicites)
+
+`DensityZero` ne demande qu'un o(T). On peut donc fixer tous les paramètres en fonction de ε :
+
+- **Lemme 2 sans exclusion des premiers divisant d.** Pour ℓ ≡ 2 (mod 3), ℓ ∤ 6c, l'application
+  m ↦ F(m) mod ℓ est encore une bijection quand ℓ | d (elle devient affine de pente -36·e·ν² ≠ 0).
+  Les premiers ℓ | s se traitent par Markov : #{m : au moins #P/2 des ℓ divisent F(m)} ≤ 2X/ℓ_min + 2.
+  On obtient une borne uniforme, sans dépendance en T :
+  #mauvais m parmi X entiers consécutifs ≤ 4X/#P + 2X/ℓ_min + 4ℓ_max² + 2.
+  Il suffit d'en tirer η(X) = O(1/(log X)²), donc d'avoir (log X)² premiers ≡ 2 (mod 3) entre (log X)²
+  et X^{1/3} : une forme quantitative très faible du théorème de Dirichlet modulo 3.
+- **Découpage à A constant.** Petits d : d ≤ T/A, somme ≤ C·T·Σ_j η(2^j) sur les blocs dyadiques X ≥ A.
+  Grands d : T/A < d ≤ 1,6·T, au plus C·T·log(2A) couples ; crible par classes avec r premiers fixes.
+- **Lemme 4 qualitatif.** Il suffit de : pour h ≠ 0 et L fixés, Σ_{d ≤ x, (d,L)=1} |S(h·L̄, d)| = o(x).
+- **(V) avec H fixe**, et Dirichlet qualitatif (déjà dans Mathlib) pour choisir les r premiers.
+
+### Le point dur, précisément
+
+Le lemme 4 demande deux choses sur ν(d) = #{racines de x³ ≡ c mod d} :
+1. une majoration de type Brun–Titchmarsh, uniforme dans les classes modulo k₁, pour les entiers sans
+   petit facteur premier pondérés par ν (théorème de Shiu) ;
+2. Mertens pour ν avec erreur O(1) : Σ_{p ≤ y} ν(p)/p = log log y + O(1).
+   Voie envisagée pour la majoration Σ_{d ≤ y} ν(d) ≤ C·y : plonger les couples (d, racine) dans les
+   idéaux de l'anneau des entiers de Q(c^{1/3}) (noyau de θ ↦ racine, indice d si d est premier à
+   l'indice de Z[θ]) et utiliser le comptage d'idéaux de Mathlib. Une limite sans terme d'erreur ne
+   suffit pas pour l'erreur O(1) : il faudra un terme d'erreur ou un autre argument.
+
+## Avancement du 2026-11-28 (suite) : crible des carrés fait
+
+`lean/e477_small.lean` (569 lignes, axiomes standard) contient :
+
+- `abstract_sieve` : crible abstrait pour des fonctions périodiques de périodes premières entre elles ;
+- `Fbar_bijective` : F mod ℓ est une bijection pour ℓ ≡ 2 (mod 3), ℓ ≥ 5, ℓ ∤ c, que ℓ divise d ou non ;
+- `square_sieve` : pour tout ensemble fini P de tels premiers,
+  lmin·#P·#B ≤ 2·#P·(X + lmax) + 4·lmin·(X + #P·lmax²), où B ⊆ [0, X) est l'ensemble des j avec F(a+j) = 9s² ;
+- `small_bound : PrimesQuant → ∀ c ≠ 0, ∃ n Λ₀, ∀ Λ ≥ Λ₀, …, Λ·#B ≤ 6·X + 6·Λ^(2n+1)`.
+
+Le cas s = 0 n'a plus besoin d'être traité à part (le crible le couvre) : le lemme 3 de PROOF.md est inutile.
+
+### Attention : version de Mathlib
+
+Le projet impose Mathlib v4.33.1. Elle contient `DedekindZeta.lean`, `Ideal/Asymptotics.lean`,
+`Ideal/KummerDedekind.lean`, `Chebyshev.lean` (dont `psi_le_const_mul_self`), `SelbergSieve.lean`,
+`AbelSummation.lean`, et dans `LSeries/PrimesInAP.lean` :
+`ArithmeticFunction.vonMangoldt.LSeries_residueClass_lower_bound`
+(∃ C, ∀ x ∈ (1,2], φ(q)⁻¹/(x-1) - C ≤ Σ' n, residueClass a n / n^x).
+Elle ne contient pas le théorème des nombres premiers (`WeakPNT.lean` est postérieur).
+
+### Prochain sous-jalon : `PrimesQuant`
+
+    def PrimesQuant : Prop := ∃ n Λ₀, ∀ Λ ≥ Λ₀, Λ ≤ #{l ∈ (Λ, Λ^n] : l premier, l % 3 = 2}
+
+Preuve prévue : s = 1 + 1/log Y dans `LSeries_residueClass_lower_bound` (q = 3, a = 2) donne
+Σ Λ(n)·1[n ≡ 2]·n^{-s} ≥ (log Y)/2 - C. On majore la contribution de n ≤ Y^δ par c·δ·log Y + c
+(sommation d'Abel et ψ(x) ≤ c·x), celle de n > Y^K par 2c·e^{-K}·log Y (découpage dyadique), et celle des
+puissances de premiers par une constante. Il reste Σ_{Y^δ < p ≤ Y^K, p ≡ 2} (log p)/p ≥ (log Y)/8, et chaque
+terme vaut au plus K·(log Y)/Y^δ, d'où au moins Y^δ/(8K) premiers.
+
+### Ensuite
+
+Somme sur d ≤ T/A (demande Σ_{d ≤ y} ν(d) ≤ C·y, donc le comptage d'idéaux), puis la zone d > T/A
+(lemmes 4 et 5, forme douce de la section 13 de PROOF.md).
+
+## Avancement du 2026-11-28 (soir) : `PrimesQuant` démontré, zone des petits d bouclée
+
+- `lean/e477_primes.lean` (environ 470 lignes) : `primesQuant`, c'est-à-dire au moins Λ nombres premiers ≡ 2 (mod 3)
+  dans (Λ, Λ^160] pour Λ assez grand. Ingrédients : `LSeries_residueClass_lower_bound`, `psi_le_const_mul_self`,
+  une sommation par parties discrète (`abel_ineq`), comparaison somme-intégrale pour la queue.
+- `lean/e477_main.lean` (1040 lignes) : fusion du crible et de `primesQuant`, avec
+  `small_bound_uncond (c) (hc : c ≠ 0) : ∃ n Λ₀, ∀ Λ ≥ Λ₀, ∀ d r κ e, c - r³ = d·κ → e² = 1 → ∀ a X B, B ⊆ range X →
+   (∀ j ∈ B, ∃ s, Fint d r κ e (a + j) = 9·s²) → Λ·#B ≤ 6·X + 6·Λ^(2n+1)`, sans hypothèse, axiomes standard.
+
+Utilisation prévue : t = r + d·m, κ = (c - r³)/d, e = signe de c - t³ ; un mauvais couple (t, d) donne
+Fint d r κ e m = 9·s². Avec Λ ≈ X^{1/(2n+2)}, #B ≤ 12·X^{1 - 1/(2n+2)}.
+
+### Ce qui reste (dans l'ordre)
+
+1. **(MV)** : Σ_{d ≤ y} ν(d) ≤ C·y, où ν(d) = #{r mod d : d | r³ - c}. Voie retenue : corps K = Q(θ), θ³ = c ;
+   injection (d, r) ↦ idéal (d, θ - r) de l'anneau des entiers pour d premier à un entier D tel que
+   D·O_K ⊆ Z[θ] (`Algebra.discr_mul_isIntegral_mem_adjoin`) ; `NumberField.Ideal.tendsto_norm_le_div_atTop` ;
+   multiplicativité de ν et borne sur les puissances de premiers (relèvement de Hensel à la main).
+   Une tentative élémentaire par réseaux (vecteur court de {(x, z) : x ≡ r·z mod d}) ne ferme pas : elle donne
+   N(y) ≤ C·K·y avec C > 1.
+2. **Somme sur les petits d** : Σ_{d ≤ T/A} ν(d)·12·(2T/d + 1)^{1-δ} ≤ C·T·A^{-δ'} (sommation d'Abel avec (MV)).
+3. **Grands d** : lemmes 4 et 5 sous la forme douce (section 13 de PROOF.md) : comptage d'idéaux dans les classes
+   modulo k₁, divergence de Σ 1/q sur les premiers q avec ν(q) = 3, majorant trigonométrique d'un intervalle.
+4. **Assemblage** de `DensityZero`, puis fichier unique conforme au correcteur.
