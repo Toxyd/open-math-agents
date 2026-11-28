@@ -367,3 +367,22 @@ non-cubes, tout k et tout T₀, il existe T ≥ T₀ avec k·Σ_{c∈C} #LargeBa
             (((rootsMod c d).filter (badRoot c m e d)).card : ℝ) * (d : ℝ) ^ (-x) ≤ ε / (x - 1)
 
 Il ne reste que M9 (raccord à la chaîne par sommation d'Abel) et le fichier final.
+
+## PREUVE COMPLÈTE ACCEPTÉE PAR LE VÉRIFICATEUR LOCAL (2026-11-28, 15 h 47 UTC)
+
+`lean/e477_final.lean` (7 338 lignes, 341 Ko), copie de `proofs/Erdos477.erdos_477.variants.X_pow_three.lean` :
+
+    theorem OMA.disproof : ¬ (type_of% @Erdos477.erdos_477.variants.X_pow_three)
+
+`tools/oma.sh check` : « ACCEPTED: kernel accepted; axioms within propext, Classical.choice, Quot.sound »
+(compilation en moins de deux minutes).
+
+Reconstruction : `python3 -I build/assemble_final.py <sortie>`. Morceaux, dans l'ordre : `lean/e477_main.lean`,
+`lean/e477_mv.lean`, puis `build/` : small_a, small_b, final_b, chain_b, split, core_roots, core_series, core_chars,
+core_weights, core_assembly, red_classes, red_arcs, red_bad, red_main, fin_blocks, fin_large, fin_goodT, fin_final.
+
+M9 : `blocks_lower` (remplace la sommation d'Abel), `largeBad_card_le` (injection t ↦ (m, e, d, r)),
+`exists_good_T`, `avoidFinite_proved`, `disproof_final`.
+
+Règles du vérificateur respectées : aucun guillemet double, aucun `#print`, aucun `set_option`, pas d'énoncé de la
+forme `∃ x, A → B` (le linter `existsImplication` de formal-conjectures lève une erreur), théorème final à la racine.

@@ -878,7 +878,6 @@ section upper
 
 open ArithmeticFunction ArithmeticFunction.vonMangoldt Complex LSeries DirichletCharacter
 
-open scoped LSeries.notation
 
 /-- Upper-bound companion of Mathlib's `LSeries_residueClass_lower_bound`. -/
 lemma residueClass_upper_bound {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a) :

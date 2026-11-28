@@ -1,6 +1,6 @@
 # Builds one Lean file from the parts: python3 -I assemble.py <out> [extra part files...]
 import sys
-R='../lean/'
+R='/Users/nicolash/Dev/MathSolver/research/erdos477/lean/'
 def body(path):
     t=open(path,encoding='utf-8').read()
     i=t.index("namespace OMA477")+len("namespace OMA477")
