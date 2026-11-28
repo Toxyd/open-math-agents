@@ -2604,6 +2604,878 @@ theorem core_bound (c : ℤ) (hc0 : c ≠ 0) (C : ℝ)
 
 end coreThm
 
+section sieveClasses
+
+/-- The quantity `3 d (4 e (c - (d (m - j))^3) - d^3)`, a square modulo `ℓ` for bad pairs. -/
+def Wf (c m e : ℤ) (d j : ℤ) : ℤ := 3 * d * (4 * e * (c - (d * (m - j)) ^ 3) - d ^ 3)
+
+lemma Wf_sub_dvd (c m e : ℤ) (d j j' n : ℤ) (h : n ∣ j - j') :
+    n ∣ Wf c m e d j - Wf c m e d j' := by
+  obtain ⟨u, hu⟩ := h
+  refine ⟨12 * e * d * (d * u) * ((d * (m - j')) ^ 2 + (d * (m - j')) * (d * (m - j))
+    + (d * (m - j)) ^ 2), ?_⟩
+  unfold Wf
+  have hj : j = j' + n * u := by linarith
+  rw [hj]
+  ring
+
+/-- Admissible arc index `j` for the modulus `d` at the prime `ℓ`. -/
+def adm (c m e : ℤ) (ℓ d j : ℕ) : Prop :=
+  ∃ z : ℤ, (ℓ : ℤ) ∣ Wf c m e d j - z ^ 2
+
+lemma adm_congr (c m e : ℤ) (ℓ d j j' : ℕ) (h : (ℓ : ℤ) ∣ (j : ℤ) - j') :
+    adm c m e ℓ d j → adm c m e ℓ d j' := by
+  rintro ⟨z, hz⟩
+  refine ⟨z, ?_⟩
+  have h1 := Wf_sub_dvd c m e d j j' ℓ h
+  have h2 := dvd_sub hz h1
+  have e1 : Wf c m e d j - z ^ 2 - (Wf c m e d j - Wf c m e d j') = Wf c m e d j' - z ^ 2 := by
+    ring
+  rwa [e1] at h2
+
+lemma adm_mod (c m e : ℤ) (ℓ d j n : ℕ) (hn : ℓ ∣ n) (h : adm c m e ℓ d j) :
+    adm c m e ℓ d (j % n) := by
+  apply adm_congr c m e ℓ d j (j % n) _ h
+  have h1 : (n : ℤ) ∣ ((j % n : ℕ) : ℤ) - (j : ℤ) := natCast_mod_sub j n
+  have h2 : (ℓ : ℤ) ∣ ((j % n : ℕ) : ℤ) - (j : ℤ) := dvd_trans (by exact_mod_cast hn) h1
+  have h3 := dvd_neg.mpr h2
+  have e1 : -(((j % n : ℕ) : ℤ) - (j : ℤ)) = (j : ℤ) - ((j % n : ℕ) : ℤ) := by ring
+  rwa [e1] at h3
+
+lemma prime_not_dvd_twelve (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓ5 : 5 ≤ ℓ) : ¬ (ℓ : ℤ) ∣ 12 := by
+  intro h
+  have h1 : ℓ ∣ 12 := by exact_mod_cast h
+  have h2 : ℓ ∣ 2 * (2 * 3) := h1
+  rcases (Nat.Prime.dvd_mul hℓ).mp h2 with h3 | h3
+  · have := Nat.le_of_dvd (by norm_num) h3
+    omega
+  · rcases (Nat.Prime.dvd_mul hℓ).mp h3 with h4 | h4
+    · have := Nat.le_of_dvd (by norm_num) h4
+      omega
+    · have := Nat.le_of_dvd (by norm_num) h4
+      omega
+
+open Classical in
+/-- At most `(ℓ + 1) / 2` residues `a` modulo `ℓ` are admissible. -/
+lemma adm_card_le (c m e : ℤ) (he : e ^ 2 = 1) (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓ3 : ℓ % 3 = 2)
+    (hℓ5 : 5 ≤ ℓ) (d : ℕ) (hd : ¬ ℓ ∣ d) :
+    ((Finset.range ℓ).filter (adm c m e ℓ d)).card ≤ (ℓ + 1) / 2 := by
+  have hpp : Prime (ℓ : ℤ) := Nat.prime_iff_prime_int.mp hℓ
+  have hodd : ℓ % 2 = 1 := by
+    rcases Nat.Prime.eq_two_or_odd hℓ with h | h
+    · omega
+    · exact h
+  have hred : ∀ a ∈ (Finset.range ℓ).filter (adm c m e ℓ d),
+      ∃ w : ℕ, w < (ℓ + 1) / 2 ∧ (ℓ : ℤ) ∣ Wf c m e d a - (w : ℤ) ^ 2 := by
+    intro a ha
+    obtain ⟨z, hz⟩ := (Finset.mem_filter.mp ha).2
+    have hℓ0 : (ℓ : ℤ) ≠ 0 := by exact_mod_cast hℓ.ne_zero
+    have hℓpos : (0 : ℤ) < ℓ := by exact_mod_cast hℓ.pos
+    have h0 : 0 ≤ z % (ℓ : ℤ) := Int.emod_nonneg _ hℓ0
+    have h1 : z % (ℓ : ℤ) < ℓ := Int.emod_lt_of_pos _ hℓpos
+    obtain ⟨y, hy⟩ : ∃ y : ℕ, (y : ℤ) = z % (ℓ : ℤ) := ⟨(z % (ℓ : ℤ)).toNat, Int.toNat_of_nonneg h0⟩
+    have hylt : y < ℓ := by
+      have : (y : ℤ) < ℓ := by rw [hy]; exact h1
+      exact_mod_cast this
+    have hzy : (ℓ : ℤ) ∣ z - y := by
+      rw [hy, Int.emod_def]
+      exact ⟨z / (ℓ : ℤ), by ring⟩
+    have hzy2 : (ℓ : ℤ) ∣ z ^ 2 - (y : ℤ) ^ 2 := by
+      have e1 : z ^ 2 - (y : ℤ) ^ 2 = (z - y) * (z + y) := by ring
+      rw [e1]
+      exact dvd_mul_of_dvd_left hzy _
+    by_cases hsmall : y < (ℓ + 1) / 2
+    · refine ⟨y, hsmall, ?_⟩
+      have := dvd_add hz hzy2
+      have e1 : Wf c m e d a - z ^ 2 + (z ^ 2 - (y : ℤ) ^ 2) = Wf c m e d a - (y : ℤ) ^ 2 := by
+        ring
+      rwa [e1] at this
+    · refine ⟨ℓ - y, by omega, ?_⟩
+      have hcast : ((ℓ - y : ℕ) : ℤ) = (ℓ : ℤ) - y := by
+        rw [Nat.cast_sub hylt.le]
+      rw [hcast]
+      have h3 : (ℓ : ℤ) ∣ (y : ℤ) ^ 2 - ((ℓ : ℤ) - y) ^ 2 :=
+        ⟨2 * (y : ℤ) - ℓ, by ring⟩
+      have := dvd_add (dvd_add hz hzy2) h3
+      have e1 : Wf c m e d a - z ^ 2 + (z ^ 2 - (y : ℤ) ^ 2)
+          + ((y : ℤ) ^ 2 - ((ℓ : ℤ) - y) ^ 2) = Wf c m e d a - ((ℓ : ℤ) - y) ^ 2 := by ring
+      rwa [e1] at this
+  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℕ, ∀ a ∈ (Finset.range ℓ).filter (adm c m e ℓ d),
+      f a < (ℓ + 1) / 2 ∧ (ℓ : ℤ) ∣ Wf c m e d a - (f a : ℤ) ^ 2 := by
+    refine ⟨fun a => if h : ∃ w : ℕ, w < (ℓ + 1) / 2 ∧ (ℓ : ℤ) ∣ Wf c m e d a - (w : ℤ) ^ 2
+      then Classical.choose h else 0, ?_⟩
+    intro a ha
+    have h := hred a ha
+    simp only [dif_pos h]
+    exact Classical.choose_spec h
+  have hcard : ((Finset.range ℓ).filter (adm c m e ℓ d)).card ≤ (Finset.range ((ℓ + 1) / 2)).card := by
+    apply Finset.card_le_card_of_injOn f
+    · intro a ha
+      exact Finset.mem_coe.mpr (Finset.mem_range.mpr (hf a ha).1)
+    · intro a ha a' ha' hfa
+      have ha1 := Finset.mem_coe.mp ha
+      have ha1' := Finset.mem_coe.mp ha'
+      have h1 := (hf a ha1).2
+      have h2 := (hf a' ha1').2
+      have hfa' : f a = f a' := hfa
+      rw [hfa'] at h1
+      have h3 := dvd_sub h1 h2
+      have e1 : Wf c m e d a - (f a' : ℤ) ^ 2 - (Wf c m e d a' - (f a' : ℤ) ^ 2)
+          = 12 * (e * ((d : ℤ) * (((d : ℤ) * (m - a')) ^ 3 - ((d : ℤ) * (m - a)) ^ 3))) := by
+        unfold Wf
+        ring
+      rw [e1] at h3
+      have hne : ¬ (ℓ : ℤ) ∣ e := by
+        intro h
+        have h4 : (ℓ : ℤ) ∣ e ^ 2 := dvd_pow h two_ne_zero
+        rw [he] at h4
+        have h5 : ℓ ∣ 1 := by exact_mod_cast h4
+        have := Nat.le_of_dvd one_pos h5
+        omega
+      have hnd : ¬ (ℓ : ℤ) ∣ (d : ℤ) := by
+        intro h
+        exact hd (by exact_mod_cast h)
+      have h4 : (ℓ : ℤ) ∣ ((d : ℤ) * (m - a')) ^ 3 - ((d : ℤ) * (m - a)) ^ 3 := by
+        rcases hpp.dvd_or_dvd h3 with h | h
+        · exact absurd h (prime_not_dvd_twelve ℓ hℓ hℓ5)
+        · rcases hpp.dvd_or_dvd h with h | h
+          · exact absurd h hne
+          · rcases hpp.dvd_or_dvd h with h | h
+            · exact absurd h hnd
+            · exact h
+      have h5 := prime_dvd_sub_of_dvd_cube_sub ℓ hℓ hℓ3 _ _ h4
+      have e2 : (d : ℤ) * (m - a') - (d : ℤ) * (m - a) = (d : ℤ) * ((a : ℤ) - a') := by ring
+      rw [e2] at h5
+      have h6 : (ℓ : ℤ) ∣ (a : ℤ) - a' := by
+        rcases hpp.dvd_or_dvd h5 with h | h
+        · exact absurd h hnd
+        · exact h
+      have hlt := Finset.mem_range.mp (Finset.mem_filter.mp ha1).1
+      have hlt' := Finset.mem_range.mp (Finset.mem_filter.mp ha1').1
+      have h7 : (a : ℤ) - a' = 0 := by
+        apply Int.eq_zero_of_abs_lt_dvd h6
+        rw [abs_lt]
+        constructor <;> omega
+      omega
+  rw [Finset.card_range] at hcard
+  exact hcard
+
+open Classical in
+/-- Chinese remainder count of the admissible arc indices modulo `L = ∏ S`. -/
+lemma jclass_card_le (c m e : ℤ) (he : e ^ 2 = 1) (d : ℕ) :
+    ∀ S : Finset ℕ, (∀ ℓ ∈ S, ℓ.Prime ∧ ℓ % 3 = 2 ∧ 5 ≤ ℓ ∧ ¬ ℓ ∣ d) →
+      (((Finset.range (∏ ℓ ∈ S, ℓ)).filter (fun j => ∀ ℓ ∈ S, adm c m e ℓ d j)).card : ℝ)
+        ≤ ∏ ℓ ∈ S, (((ℓ : ℝ) + 1) / 2) := by
+  intro S
+  induction S using Finset.induction_on with
+  | empty =>
+    intro _
+    simp
+  | insert ℓ S hℓS ih =>
+    intro hS
+    obtain ⟨hℓp, hℓ3, hℓ5, hℓd⟩ := hS ℓ (Finset.mem_insert_self ℓ S)
+    have hS' : ∀ ℓ' ∈ S, ℓ'.Prime ∧ ℓ' % 3 = 2 ∧ 5 ≤ ℓ' ∧ ¬ ℓ' ∣ d :=
+      fun ℓ' h => hS ℓ' (Finset.mem_insert_of_mem h)
+    have ih' := ih hS'
+    have hcop : Nat.Coprime ℓ (∏ ℓ' ∈ S, ℓ') := by
+      apply Nat.Coprime.prod_right
+      intro ℓ' h
+      exact (Nat.coprime_primes hℓp (hS' ℓ' h).1).mpr (fun h2 => hℓS (h2 ▸ h))
+    have hL'pos : 0 < ∏ ℓ' ∈ S, ℓ' := Finset.prod_pos (fun ℓ' h => (hS' ℓ' h).1.pos)
+    rw [Finset.prod_insert hℓS, Finset.prod_insert hℓS]
+    have hinj : ((Finset.range (ℓ * ∏ ℓ' ∈ S, ℓ')).filter
+          (fun j => ∀ ℓ'' ∈ insert ℓ S, adm c m e ℓ'' d j)).card
+        ≤ (((Finset.range ℓ).filter (adm c m e ℓ d)) ×ˢ
+            ((Finset.range (∏ ℓ' ∈ S, ℓ')).filter (fun j => ∀ ℓ' ∈ S, adm c m e ℓ' d j))).card := by
+      apply Finset.card_le_card_of_injOn (fun j => (j % ℓ, j % ∏ ℓ' ∈ S, ℓ'))
+      · intro j hj
+        obtain ⟨hj1, hj2⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hj)
+        rw [Finset.mem_coe, Finset.mem_product, Finset.mem_filter, Finset.mem_filter,
+          Finset.mem_range, Finset.mem_range]
+        refine ⟨⟨Nat.mod_lt j hℓp.pos, ?_⟩, ⟨Nat.mod_lt j hL'pos, ?_⟩⟩
+        · exact adm_mod c m e ℓ d j ℓ (dvd_refl ℓ) (hj2 ℓ (Finset.mem_insert_self ℓ S))
+        · intro ℓ' h
+          exact adm_mod c m e ℓ' d j _ (Finset.dvd_prod_of_mem _ h)
+            (hj2 ℓ' (Finset.mem_insert_of_mem h))
+      · intro j hj j' hj' h
+        have hj1 := Finset.mem_range.mp (Finset.mem_filter.mp (Finset.mem_coe.mp hj)).1
+        have hj1' := Finset.mem_range.mp (Finset.mem_filter.mp (Finset.mem_coe.mp hj')).1
+        rw [Prod.mk.injEq] at h
+        have h1 : j ≡ j' [MOD ℓ] := h.1
+        have h2 : j ≡ j' [MOD ∏ ℓ' ∈ S, ℓ'] := h.2
+        exact eq_of_modEq_of_lt ((Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨h1, h2⟩) hj1 hj1'
+    rw [Finset.card_product] at hinj
+    have h1 := adm_card_le c m e he ℓ hℓp hℓ3 hℓ5 d hℓd
+    have h2 : (((Finset.range ℓ).filter (adm c m e ℓ d)).card : ℝ) ≤ ((ℓ : ℝ) + 1) / 2 := by
+      have h3 : (((ℓ + 1) / 2 : ℕ) : ℝ) ≤ ((ℓ : ℝ) + 1) / 2 := by
+        have := Nat.div_mul_le_self (ℓ + 1) 2
+        have h4 : ((((ℓ + 1) / 2 : ℕ) : ℝ)) * 2 ≤ (ℓ : ℝ) + 1 := by exact_mod_cast this
+        linarith
+      exact (by exact_mod_cast h1 : (((Finset.range ℓ).filter (adm c m e ℓ d)).card : ℝ)
+        ≤ (((ℓ + 1) / 2 : ℕ) : ℝ)).trans h3
+    calc (((Finset.range (ℓ * ∏ ℓ' ∈ S, ℓ')).filter
+          (fun j => ∀ ℓ'' ∈ insert ℓ S, adm c m e ℓ'' d j)).card : ℝ)
+        ≤ (((Finset.range ℓ).filter (adm c m e ℓ d)).card : ℝ)
+          * (((Finset.range (∏ ℓ' ∈ S, ℓ')).filter
+              (fun j => ∀ ℓ' ∈ S, adm c m e ℓ' d j)).card : ℝ) := by exact_mod_cast hinj
+      _ ≤ (((ℓ : ℝ) + 1) / 2) * ∏ ℓ' ∈ S, (((ℓ' : ℝ) + 1) / 2) :=
+          mul_le_mul h2 ih' (Nat.cast_nonneg _) (by positivity)
+
+end sieveClasses
+
+section arcs
+
+/-- `u = r · L⁻¹ mod d`, as a natural number below `d`. -/
+def uL (L d r : ℕ) : ℕ := Int.toNat (((r : ℤ) * Linv L d) % (d : ℤ))
+
+/-- Index of the arc of length `1/L` containing `u/d`. -/
+def jidx (L d r : ℕ) : ℕ := uL L d r * L / d
+
+lemma uL_spec (L d r : ℕ) (hd : 0 < d) :
+    uL L d r < d ∧ (d : ℤ) ∣ (uL L d r : ℤ) - (r : ℤ) * Linv L d := by
+  have hd0 : (d : ℤ) ≠ 0 := by exact_mod_cast hd.ne'
+  have hdpos : (0 : ℤ) < d := by exact_mod_cast hd
+  have h0 : 0 ≤ ((r : ℤ) * Linv L d) % (d : ℤ) := Int.emod_nonneg _ hd0
+  have h1 : ((r : ℤ) * Linv L d) % (d : ℤ) < d := Int.emod_lt_of_pos _ hdpos
+  have hu : (uL L d r : ℤ) = ((r : ℤ) * Linv L d) % (d : ℤ) := Int.toNat_of_nonneg h0
+  constructor
+  · have : (uL L d r : ℤ) < d := by rw [hu]; exact h1
+    exact_mod_cast this
+  · rw [hu, Int.emod_def]
+    exact ⟨-(((r : ℤ) * Linv L d) / (d : ℤ)), by ring⟩
+
+lemma uL_mul (L d r : ℕ) (hd : 0 < d) (hcop : Nat.Coprime L d) (hr : r < d) :
+    uL L d r * L = d * jidx L d r + r := by
+  obtain ⟨_, h2⟩ := uL_spec L d r hd
+  obtain ⟨v, hv⟩ := Linv_spec L d hcop
+  obtain ⟨w, hw⟩ := h2
+  have h3 : (d : ℤ) ∣ ((uL L d r * L : ℕ) : ℤ) - (r : ℤ) := by
+    refine ⟨w * L + r * v, ?_⟩
+    push_cast
+    linear_combination (L : ℤ) * hw + (r : ℤ) * hv
+  have h4 : (uL L d r * L) % d = r := by
+    have h5 : r ≡ uL L d r * L [MOD d] := Nat.modEq_iff_dvd.mpr h3
+    have h6 : r % d = (uL L d r * L) % d := h5
+    rw [← h6, Nat.mod_eq_of_lt hr]
+  have h7 := Nat.div_add_mod (uL L d r * L) d
+  unfold jidx
+  rw [h4] at h7
+  exact h7.symm
+
+lemma jidx_lt (L d r : ℕ) (hd : 0 < d) (hL : 0 < L) : jidx L d r < L := by
+  unfold jidx
+  apply Nat.div_lt_of_lt_mul
+  exact Nat.mul_lt_mul_of_pos_right (uL_spec L d r hd).1 hL
+
+lemma ee_re (t : ℝ) : (ee t).re = Real.cos (2 * Real.pi * t) := by
+  unfold ee
+  have e : (2 * Real.pi * Complex.I * t : ℂ) = ((2 * Real.pi * t : ℝ) : ℂ) * Complex.I := by
+    push_cast
+    ring
+  rw [e, Complex.exp_ofReal_mul_I_re]
+
+/-- Fejér-type lower bound: a short exponential sum is large near the origin. -/
+lemma norm_sum_ee_ge (N : ℕ) (w : ℝ) (hw : |w| * (6 * N) ≤ 1) :
+    (N : ℝ) / 2 ≤ ‖∑ k ∈ Finset.range N, ee ((k : ℝ) * w)‖ := by
+  refine le_trans ?_ (Complex.re_le_norm _)
+  rw [Complex.re_sum]
+  have hterm : ∀ k ∈ Finset.range N, (1 : ℝ) / 2 ≤ (ee ((k : ℝ) * w)).re := by
+    intro k hk
+    have hkN : (k : ℝ) ≤ N := by exact_mod_cast (Finset.mem_range.mp hk).le
+    have habs : |2 * Real.pi * ((k : ℝ) * w)| = 2 * Real.pi * ((k : ℝ) * |w|) := by
+      have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
+      rw [abs_mul (2 * Real.pi) ((k : ℝ) * w), abs_of_pos h2pi, abs_mul (k : ℝ) w,
+        abs_of_nonneg (Nat.cast_nonneg k)]
+    rw [ee_re, ← Real.cos_abs, ← Real.cos_pi_div_three, habs]
+    apply Real.cos_le_cos_of_nonneg_of_le_pi
+    · have := abs_nonneg w
+      positivity
+    · linarith [Real.pi_pos]
+    · have h1 : (k : ℝ) * |w| ≤ 1 / 6 := by
+        have h2 : (k : ℝ) * |w| ≤ N * |w| := mul_le_mul_of_nonneg_right hkN (abs_nonneg w)
+        nlinarith [abs_nonneg w]
+      nlinarith [Real.pi_pos]
+  calc (N : ℝ) / 2 = ∑ _k ∈ Finset.range N, (1 : ℝ) / 2 := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        ring
+    _ ≤ ∑ k ∈ Finset.range N, (ee ((k : ℝ) * w)).re := Finset.sum_le_sum hterm
+
+/-- The number of roots whose `u/d` lies in a given arc is controlled by exponential sums. -/
+lemma arc_count_le (c : ℤ) (L d : ℕ) (hd : 0 < d) (hcop : Nat.Coprime L d) (N : ℕ) (hN : 0 < N)
+    (hNL : 3 * N ≤ L) (j : ℕ) :
+    (((rootsMod c d).filter (fun r => jidx L d r = j)).card : ℝ)
+      ≤ 4 / (N : ℝ) ^ 2 * ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+          ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ := by
+  have hLpos : 0 < L := by omega
+  have hNR : (0 : ℝ) < N := by exact_mod_cast hN
+  have hLR : (0 : ℝ) < L := by exact_mod_cast hLpos
+  have hdR : (0 : ℝ) < d := by exact_mod_cast hd
+  obtain ⟨y, hy⟩ : ∃ y : ℝ, y = (2 * (j : ℝ) + 1) / (2 * L) := ⟨_, rfl⟩
+  obtain ⟨A, hA⟩ : ∃ A : ℕ → ℂ, A = fun r : ℕ =>
+      ∑ k ∈ Finset.range N, ee ((k : ℝ) * ((uL L d r : ℝ) / d - y)) := ⟨_, rfl⟩
+  have hAa : ∀ r, A r = ∑ k ∈ Finset.range N, ee ((k : ℝ) * ((uL L d r : ℝ) / d - y)) :=
+    fun _ => by rw [hA]
+  -- each root in the arc contributes at least 1
+  have hone : ∀ r ∈ (rootsMod c d).filter (fun r => jidx L d r = j),
+      (1 : ℝ) ≤ 4 / (N : ℝ) ^ 2 * ‖A r‖ ^ 2 := by
+    intro r hr
+    obtain ⟨hr1, hr2⟩ := Finset.mem_filter.mp hr
+    have hrd := ((mem_rootsMod c d r).mp hr1).1
+    have hmul := uL_mul L d r hd hcop hrd
+    rw [hr2] at hmul
+    have hmulR : (uL L d r : ℝ) * L = d * j + r := by exact_mod_cast hmul
+    have hrR : (r : ℝ) < d := by exact_mod_cast hrd
+    have hr0 : (0 : ℝ) ≤ r := Nat.cast_nonneg r
+    have hw : (uL L d r : ℝ) / d - y = ((r : ℝ) / d - 1 / 2) / L := by
+      rw [hy]
+      field_simp
+      linear_combination (2 : ℝ) * hmulR
+    have hrd1 : (r : ℝ) / d < 1 := (div_lt_one hdR).mpr hrR
+    have hrd0 : 0 ≤ (r : ℝ) / d := div_nonneg hr0 hdR.le
+    have hwabs : |(uL L d r : ℝ) / d - y| * (6 * N) ≤ 1 := by
+      rw [hw, abs_div, abs_of_pos hLR]
+      have h1 : |(r : ℝ) / d - 1 / 2| ≤ 1 / 2 := by
+        rw [abs_le]
+        constructor <;> linarith
+      have h2 : (6 : ℝ) * N ≤ 2 * L := by
+        have : (3 * N : ℕ) ≤ L := hNL
+        have h3 : ((3 * N : ℕ) : ℝ) ≤ L := by exact_mod_cast this
+        push_cast at h3
+        linarith
+      rw [div_mul_eq_mul_div, div_le_one hLR]
+      nlinarith [abs_nonneg ((r : ℝ) / d - 1 / 2)]
+    have h3 := norm_sum_ee_ge N _ hwabs
+    rw [← hAa] at h3
+    have h4 : ((N : ℝ) / 2) ^ 2 ≤ ‖A r‖ ^ 2 := pow_le_pow_left₀ (by positivity) h3 2
+    have h5 : (1 : ℝ) = 4 / (N : ℝ) ^ 2 * ((N : ℝ) / 2) ^ 2 := by
+      field_simp
+      norm_num
+    rw [h5]
+    exact mul_le_mul_of_nonneg_left h4 (by positivity)
+  -- sum of squares as a double sum of exponential sums
+  have hsq : ∑ r ∈ rootsMod c d, ‖A r‖ ^ 2
+      ≤ ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+          ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ := by
+    have h1 : ((∑ r ∈ rootsMod c d, ‖A r‖ ^ 2 : ℝ) : ℂ)
+        = ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+            ee (-(((k : ℝ) - k') * y)) * Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d := by
+      have h2 : ∀ r ∈ rootsMod c d, ((‖A r‖ ^ 2 : ℝ) : ℂ)
+          = ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N, ee (-(((k : ℝ) - k') * y))
+              * ee ((((((k : ℤ) - (k' : ℤ)) * Linv L d : ℤ)) : ℝ) * r / d) := by
+        intro r hr
+        have hrd := ((mem_rootsMod c d r).mp hr).1
+        obtain ⟨_, w, hw⟩ := uL_spec L d r hd
+        push_cast
+        rw [← Complex.mul_conj', hAa, map_sum, Finset.sum_mul_sum]
+        apply Finset.sum_congr rfl
+        intro k _
+        apply Finset.sum_congr rfl
+        intro k' _
+        rw [conj_ee, ← ee_add, ← ee_add]
+        apply ee_eq_of_sub_int _ _ (((k : ℤ) - k') * w)
+        have hwR : (uL L d r : ℝ) - (r : ℝ) * (Linv L d : ℝ) = d * w := by exact_mod_cast hw
+        push_cast
+        field_simp
+        linear_combination ((k : ℝ) - k') * hwR
+      rw [Complex.ofReal_sum, Finset.sum_congr rfl h2, Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro k' _
+      unfold Sx
+      rw [Finset.mul_sum]
+    have h3 : 0 ≤ ∑ r ∈ rootsMod c d, ‖A r‖ ^ 2 := Finset.sum_nonneg (fun r _ => sq_nonneg _)
+    have h4 := congrArg norm h1
+    rw [Complex.norm_real, Real.norm_of_nonneg h3] at h4
+    rw [h4]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun k _ => ?_))
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun k' _ => ?_))
+    rw [norm_mul, norm_ee, one_mul]
+  calc (((rootsMod c d).filter (fun r => jidx L d r = j)).card : ℝ)
+      = ∑ _r ∈ (rootsMod c d).filter (fun r => jidx L d r = j), (1 : ℝ) := by simp
+    _ ≤ ∑ r ∈ (rootsMod c d).filter (fun r => jidx L d r = j), 4 / (N : ℝ) ^ 2 * ‖A r‖ ^ 2 :=
+        Finset.sum_le_sum hone
+    _ ≤ ∑ r ∈ rootsMod c d, 4 / (N : ℝ) ^ 2 * ‖A r‖ ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          (fun r _ _ => by positivity)
+    _ = 4 / (N : ℝ) ^ 2 * ∑ r ∈ rootsMod c d, ‖A r‖ ^ 2 := by rw [Finset.mul_sum]
+    _ ≤ 4 / (N : ℝ) ^ 2 * ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+          ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ :=
+        mul_le_mul_of_nonneg_left hsq (by positivity)
+
+end arcs
+
+section reduction
+
+/-- Bad roots for the modulus `d`: `4 e (c - t^3) = d (d^2 + 3 s^2)` with `t = r + d m`. -/
+def badRoot (c m e : ℤ) (d r : ℕ) : Prop :=
+  ∃ s : ℤ, 4 * e * (c - ((r : ℤ) + d * m) ^ 3) = d * ((d : ℤ) ^ 2 + 3 * s ^ 2)
+
+lemma adm_of_bad (c m e : ℤ) (L d r : ℕ) (hd : 0 < d) (hcop : Nat.Coprime L d) (hr : r < d)
+    (ℓ : ℕ) (hℓ : ℓ ∣ L) (hbad : badRoot c m e d r) : adm c m e ℓ d (jidx L d r) := by
+  obtain ⟨s, hs⟩ := hbad
+  have hmul := uL_mul L d r hd hcop hr
+  refine ⟨3 * d * s, ?_⟩
+  have ht : (ℓ : ℤ) ∣ ((r : ℤ) + d * m) - (d : ℤ) * (m - (jidx L d r : ℤ)) := by
+    have e1 : ((r : ℤ) + d * m) - (d : ℤ) * (m - (jidx L d r : ℤ))
+        = ((uL L d r * L : ℕ) : ℤ) := by
+      rw [hmul]
+      push_cast
+      ring
+    rw [e1]
+    push_cast
+    exact dvd_mul_of_dvd_right (by exact_mod_cast hℓ) _
+  obtain ⟨u, hu⟩ := ht
+  unfold Wf
+  refine ⟨12 * e * d * u * (((r : ℤ) + d * m) ^ 2
+    + ((r : ℤ) + d * m) * ((d : ℤ) * (m - (jidx L d r : ℤ)))
+    + ((d : ℤ) * (m - (jidx L d r : ℤ))) ^ 2), ?_⟩
+  linear_combination (3 * (d : ℤ)) * hs + (12 * e * d * (((r : ℤ) + d * m) ^ 2
+    + ((r : ℤ) + d * m) * ((d : ℤ) * (m - (jidx L d r : ℤ)))
+    + ((d : ℤ) * (m - (jidx L d r : ℤ))) ^ 2)) * hu
+
+/-- Arbitrarily many large primes `≡ 2 (mod 3)`. -/
+lemma exists_primes_two (B : ℕ) : ∀ n : ℕ, ∃ S : Finset ℕ, S.card = n
+    ∧ ∀ ℓ ∈ S, ℓ.Prime ∧ ℓ % 3 = 2 ∧ B < ℓ := by
+  intro n
+  induction n with
+  | zero => exact ⟨∅, rfl, by simp⟩
+  | succ n ih =>
+    obtain ⟨S, hS1, hS2⟩ := ih
+    obtain ⟨p, hp1, hp2, hp3⟩ := Nat.forall_exists_prime_gt_and_modEq (max B (∑ ℓ ∈ S, ℓ))
+      (q := 3) (a := 2) (by norm_num) (by norm_num)
+    have hpS : p ∉ S := by
+      intro h
+      have h1 : p ≤ ∑ ℓ ∈ S, ℓ := Finset.single_le_sum (fun i _ => Nat.zero_le i) h
+      have h2 : ∑ ℓ ∈ S, ℓ ≤ max B (∑ ℓ ∈ S, ℓ) := le_max_right _ _
+      omega
+    refine ⟨insert p S, by rw [Finset.card_insert_of_notMem hpS, hS1], ?_⟩
+    intro ℓ hℓ
+    rcases Finset.mem_insert.mp hℓ with rfl | h
+    · refine ⟨hp2, ?_, lt_of_le_of_lt (le_max_left _ _) hp1⟩
+      have h4 : ℓ % 3 = 2 % 3 := hp3
+      omega
+    · exact hS2 ℓ h
+
+open Classical in
+/-- Bad roots are counted by the admissible arcs. -/
+lemma bad_card_le (c m e : ℤ) (he : e ^ 2 = 1) (S : Finset ℕ)
+    (hS : ∀ ℓ ∈ S, ℓ.Prime ∧ ℓ % 3 = 2 ∧ 5 ≤ ℓ) (d : ℕ) (hd : 0 < d)
+    (hcop : Nat.Coprime (∏ ℓ ∈ S, ℓ) d) (N : ℕ) (hN : 0 < N) (hNL : 3 * N ≤ ∏ ℓ ∈ S, ℓ) :
+    (((rootsMod c d).filter (badRoot c m e d)).card : ℝ)
+      ≤ (∏ ℓ ∈ S, (((ℓ : ℝ) + 1) / 2)) * (4 / (N : ℝ) ^ 2 * ∑ k ∈ Finset.range N,
+          ∑ k' ∈ Finset.range N, ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv (∏ ℓ ∈ S, ℓ) d) d‖) := by
+  obtain ⟨L, hL⟩ : ∃ L : ℕ, L = ∏ ℓ ∈ S, ℓ := ⟨_, rfl⟩
+  rw [← hL] at hcop hNL ⊢
+  have hLpos : 0 < L := by omega
+  have hSd : ∀ ℓ ∈ S, ℓ.Prime ∧ ℓ % 3 = 2 ∧ 5 ≤ ℓ ∧ ¬ ℓ ∣ d := by
+    intro ℓ hℓ
+    obtain ⟨h1, h2, h3⟩ := hS ℓ hℓ
+    refine ⟨h1, h2, h3, ?_⟩
+    intro h
+    have hℓL : ℓ ∣ L := by rw [hL]; exact Finset.dvd_prod_of_mem _ hℓ
+    have := Nat.Coprime.eq_one_of_dvd (Nat.Coprime.coprime_dvd_left hℓL hcop) h
+    have := h1.one_lt
+    omega
+  obtain ⟨J, hJ⟩ : ∃ J : Finset ℕ,
+      J = (Finset.range L).filter (fun j => ∀ ℓ ∈ S, adm c m e ℓ d j) := ⟨_, rfl⟩
+  have hJcard : (J.card : ℝ) ≤ ∏ ℓ ∈ S, (((ℓ : ℝ) + 1) / 2) := by
+    rw [hJ, hL]
+    exact jclass_card_le c m e he d S hSd
+  have hsub : (rootsMod c d).filter (badRoot c m e d)
+      ⊆ J.biUnion (fun j => (rootsMod c d).filter (fun r => jidx L d r = j)) := by
+    intro r hr
+    obtain ⟨hr1, hr2⟩ := Finset.mem_filter.mp hr
+    have hrd := ((mem_rootsMod c d r).mp hr1).1
+    rw [Finset.mem_biUnion]
+    refine ⟨jidx L d r, ?_, Finset.mem_filter.mpr ⟨hr1, rfl⟩⟩
+    rw [hJ, Finset.mem_filter, Finset.mem_range]
+    refine ⟨jidx_lt L d r hd hLpos, ?_⟩
+    intro ℓ hℓ
+    have hℓL : ℓ ∣ L := by rw [hL]; exact Finset.dvd_prod_of_mem _ hℓ
+    exact adm_of_bad c m e L d r hd hcop hrd ℓ hℓL hr2
+  have h1 : (((rootsMod c d).filter (badRoot c m e d)).card : ℝ)
+      ≤ ∑ j ∈ J, (((rootsMod c d).filter (fun r => jidx L d r = j)).card : ℝ) := by
+    have h2 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+    exact_mod_cast h2
+  obtain ⟨Z, hZ⟩ : ∃ Z : ℝ, Z = 4 / (N : ℝ) ^ 2 * ∑ k ∈ Finset.range N,
+      ∑ k' ∈ Finset.range N, ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ := ⟨_, rfl⟩
+  rw [← hZ]
+  have hZ0 : 0 ≤ Z := by
+    rw [hZ]
+    exact mul_nonneg (by positivity)
+      (Finset.sum_nonneg (fun k _ => Finset.sum_nonneg (fun k' _ => norm_nonneg _)))
+  have h3 : ∑ j ∈ J, (((rootsMod c d).filter (fun r => jidx L d r = j)).card : ℝ)
+      ≤ ∑ _j ∈ J, Z := by
+    apply Finset.sum_le_sum
+    intro j _
+    rw [hZ]
+    exact arc_count_le c L d hd hcop N hN hNL j
+  rw [Finset.sum_const, nsmul_eq_mul] at h3
+  exact h1.trans (h3.trans (mul_le_mul_of_nonneg_right hJcard hZ0))
+
+end reduction
+
+section reductionMain
+
+lemma multiples_sum_le (c : ℤ) (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓ3 : ℓ % 3 = 2)
+    (hℓc : ¬ (ℓ : ℤ) ∣ 3 * c) (x : ℝ)
+    (hs : Summable (fun d : ℕ => (nu c d : ℝ) * (d : ℝ) ^ (-x))) (Y : ℕ) :
+    ∑ d ∈ Finset.Icc 1 Y, (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0)
+      ≤ (ℓ : ℝ) ^ (-x) * ∑' d : ℕ, (nu c d : ℝ) * (d : ℝ) ^ (-x) := by
+  have hnn : ∀ d : ℕ, 0 ≤ (nu c d : ℝ) * (d : ℝ) ^ (-x) :=
+    fun d => mul_nonneg (Nat.cast_nonneg _) (Real.rpow_nonneg (Nat.cast_nonneg d) _)
+  have hsG : Summable (fun d : ℕ => if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) := by
+    refine Summable.of_nonneg_of_le (fun d => ?_) (fun d => ?_) hs
+    · split_ifs
+      · exact hnn d
+      · exact le_rfl
+    · split_ifs
+      · exact le_rfl
+      · exact hnn d
+  have hinj : Function.Injective (fun m : ℕ => ℓ * m) :=
+    fun a b hab => Nat.eq_of_mul_eq_mul_left hℓ.pos hab
+  have hsupp : Function.support (fun d : ℕ => if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0)
+      ⊆ Set.range (fun m : ℕ => ℓ * m) := by
+    intro d hd
+    rw [Function.mem_support] at hd
+    by_cases hdvd : ℓ ∣ d
+    · obtain ⟨m', rfl⟩ := hdvd
+      exact ⟨m', rfl⟩
+    · rw [if_neg hdvd] at hd
+      exact absurd rfl hd
+  have h1 : ∑ d ∈ Finset.Icc 1 Y, (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0)
+      ≤ ∑' d : ℕ, (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) :=
+    hsG.sum_le_tsum _ (fun d _ => by
+      split_ifs
+      · exact hnn d
+      · exact le_rfl)
+  refine h1.trans (le_of_eq ?_)
+  rw [← hinj.tsum_eq hsupp, ← tsum_mul_left]
+  apply tsum_congr
+  intro m
+  show (if ℓ ∣ ℓ * m then (nu c (ℓ * m) : ℝ) * ((ℓ * m : ℕ) : ℝ) ^ (-x) else 0) = _
+  rw [if_pos (dvd_mul_right ℓ m)]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [nu_zero]
+  · rw [nu_two_mul c ℓ m hℓ hℓ3 hℓc hm]
+    push_cast
+    rw [Real.mul_rpow (Nat.cast_nonneg ℓ) (Nat.cast_nonneg m)]
+    ring
+
+open Classical in
+/-- **Reduction.** The bad pairs `(d, r)` for fixed `m` and `e` have logarithmic density
+zero among the pairs (modulus, cube root of `c`). -/
+theorem bad_pairs_bound (c : ℤ) (hc0 : c ≠ 0) (C : ℝ)
+    (hC : ∀ y : ℕ, ((Spairs c y).card : ℝ) ≤ C * y)
+    (hsplit : ¬ Summable (fun p : ℕ => if Psplit c p then (1 : ℝ) / p else 0))
+    (m e : ℤ) (he : e ^ 2 = 1) (ε : ℝ) (hε : 0 < ε) :
+    ∃ η : ℝ, 0 < η ∧ ∀ x : ℝ, 1 < x → x < 1 + η → ∀ Y : ℕ,
+      ∑ d ∈ Finset.Icc 1 Y,
+        (((rootsMod c d).filter (badRoot c m e d)).card : ℝ) * (d : ℝ) ^ (-x)
+        ≤ ε / (x - 1) := by
+  have hC1 : 1 ≤ C := by
+    have h1 := hC 1
+    rw [card_Spairs_eq] at h1
+    simp [nu_one] at h1
+    exact h1
+  have hCpos : 0 < C := by linarith
+  -- number of auxiliary primes
+  obtain ⟨n₀, hn₀⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < ε / (144 * C) by positivity)
+    (show (3 / 5 : ℝ) < 1 by norm_num)
+  obtain ⟨n, hndef⟩ : ∃ n : ℕ, n = n₀ + 1 := ⟨_, rfl⟩
+  have hn1 : 1 ≤ n := by omega
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn1
+  have hpow : (3 / 5 : ℝ) ^ n ≤ ε / (144 * C) := by
+    rw [hndef, pow_succ]
+    have h1 : (0 : ℝ) ≤ (3 / 5 : ℝ) ^ n₀ := by positivity
+    nlinarith
+  have hn48 : 48 * C * (3 / 5 : ℝ) ^ n ≤ ε / 3 := by
+    have h1 := mul_le_mul_of_nonneg_left hpow (by positivity : (0 : ℝ) ≤ 48 * C)
+    have e1 : 48 * C * (ε / (144 * C)) = ε / 3 := by
+      field_simp
+      ring
+    linarith
+  -- the auxiliary primes
+  obtain ⟨B, hB⟩ : ∃ B : ℕ, B = max (max 5 (3 * c.natAbs)) ⌈6 * n * C / ε⌉₊ := ⟨_, rfl⟩
+  obtain ⟨S, hScard, hSp⟩ := exists_primes_two B n
+  have hS5 : ∀ ℓ ∈ S, ℓ.Prime ∧ ℓ % 3 = 2 ∧ 5 ≤ ℓ := by
+    intro ℓ hℓ
+    obtain ⟨h1, h2, h3⟩ := hSp ℓ hℓ
+    have h4 : 5 ≤ B := by rw [hB]; exact (le_max_left _ _).trans (le_max_left _ _)
+    exact ⟨h1, h2, by omega⟩
+  have hS3c : ∀ ℓ ∈ S, ¬ (ℓ : ℤ) ∣ 3 * c := by
+    intro ℓ hℓ h
+    obtain ⟨_, _, h3⟩ := hSp ℓ hℓ
+    have h4 : 3 * c.natAbs ≤ B := by rw [hB]; exact (le_max_right _ _).trans (le_max_left _ _)
+    have h5 : ℓ ∣ (3 * c).natAbs := Int.natCast_dvd.mp h
+    rw [Int.natAbs_mul] at h5
+    have h6 : (3 : ℤ).natAbs = 3 := rfl
+    rw [h6] at h5
+    have hcpos : 0 < c.natAbs := Int.natAbs_pos.mpr hc0
+    have := Nat.le_of_dvd (by omega) h5
+    omega
+  have hSbig : ∀ ℓ ∈ S, 6 * n * C / ε ≤ ℓ := by
+    intro ℓ hℓ
+    obtain ⟨_, _, h3⟩ := hSp ℓ hℓ
+    have h4 : ⌈6 * n * C / ε⌉₊ ≤ B := by rw [hB]; exact le_max_right _ _
+    have h5 : (⌈6 * n * C / ε⌉₊ : ℝ) ≤ ℓ := by exact_mod_cast (h4.trans h3.le)
+    exact (Nat.le_ceil _).trans h5
+  obtain ⟨L, hL⟩ : ∃ L : ℕ, L = ∏ ℓ ∈ S, ℓ := ⟨_, rfl⟩
+  have hLpos : 0 < L := by
+    rw [hL]
+    exact Finset.prod_pos (fun ℓ hℓ => (hS5 ℓ hℓ).1.pos)
+  have hL5 : 5 ≤ L := by
+    have hne : S.Nonempty := by
+      rw [← Finset.card_pos, hScard]
+      omega
+    obtain ⟨ℓ₀, hℓ₀⟩ := hne
+    have h1 : ℓ₀ ∣ L := by rw [hL]; exact Finset.dvd_prod_of_mem _ hℓ₀
+    have h2 := Nat.le_of_dvd hLpos h1
+    have h3 := (hS5 ℓ₀ hℓ₀).2.2
+    omega
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, N = L / 3 := ⟨_, rfl⟩
+  have hN0 : 0 < N := by omega
+  have h3N : 3 * N ≤ L := by omega
+  have hL6N : L ≤ 6 * N := by omega
+  have hNR : (0 : ℝ) < N := by exact_mod_cast hN0
+  have hLR : (0 : ℝ) < L := by exact_mod_cast hLpos
+  have hL6NR : (L : ℝ) ≤ 6 * N := by exact_mod_cast hL6N
+  obtain ⟨Θ, hΘ⟩ : ∃ Θ : ℝ, Θ = ∏ ℓ ∈ S, (((ℓ : ℝ) + 1) / 2) := ⟨_, rfl⟩
+  have hΘ0 : 0 ≤ Θ := by
+    rw [hΘ]
+    exact Finset.prod_nonneg (fun ℓ _ => by positivity)
+  have hΘL : Θ ≤ (3 / 5 : ℝ) ^ n * L := by
+    rw [hΘ, hL, ← hScard]
+    push_cast
+    rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
+    apply Finset.prod_le_prod
+    · intro ℓ _
+      positivity
+    · intro ℓ hℓ
+      have h5 : (5 : ℝ) ≤ ℓ := by exact_mod_cast (hS5 ℓ hℓ).2.2
+      linarith
+  have hΘleL : Θ ≤ L := by
+    have h1 : (3 / 5 : ℝ) ^ n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+    nlinarith
+  -- the core bounds for the finitely many frequencies
+  obtain ⟨ε', hε'⟩ : ∃ ε' : ℝ, ε' = ε / (12 * L) := ⟨_, rfl⟩
+  have hε'pos : 0 < ε' := by rw [hε']; positivity
+  have hcore : ∀ g : ℤ, ∃ η : ℝ, 0 < η ∧ (g ≠ 0 → ∀ x : ℝ, 1 < x → x < 1 + η → ∀ Y : ℕ,
+      ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+        ‖Sx c (g * Linv L d) d‖ * (d : ℝ) ^ (-x) ≤ ε' / (x - 1)) := by
+    intro g
+    by_cases hg : g = 0
+    · exact ⟨1, one_pos, fun h => absurd hg h⟩
+    · obtain ⟨η, hη, h⟩ := core_bound c hc0 C hC hsplit L hLpos g hg ε' hε'pos
+      exact ⟨η, hη, fun _ => h⟩
+  choose ηg hηg hηgb using hcore
+  have hGne : (Finset.Icc (-(N : ℤ)) N).Nonempty := ⟨0, by
+    rw [Finset.mem_Icc]
+    constructor <;> omega⟩
+  obtain ⟨η₁, hη₁def⟩ : ∃ η₁ : ℝ, η₁ = (Finset.Icc (-(N : ℤ)) N).inf' hGne ηg := ⟨_, rfl⟩
+  have hη₁pos : 0 < η₁ := by
+    rw [hη₁def, Finset.lt_inf'_iff]
+    intro g _
+    exact hηg g
+  have hη₁le : ∀ g ∈ Finset.Icc (-(N : ℤ)) N, η₁ ≤ ηg g := by
+    intro g hg
+    rw [hη₁def]
+    exact Finset.inf'_le _ hg
+  refine ⟨min 1 η₁, lt_min one_pos hη₁pos, ?_⟩
+  intro x hx1 hx2 Y
+  have hxa : x < 1 + 1 := lt_of_lt_of_le hx2 (by linarith [min_le_left 1 η₁])
+  have hxb : x < 1 + η₁ := lt_of_lt_of_le hx2 (by linarith [min_le_right 1 η₁])
+  have hxpos : 0 < x - 1 := by linarith
+  obtain ⟨hs, hsbound⟩ := nu_series c C hC x hx1 (by linarith)
+  obtain ⟨Z, hZ⟩ : ∃ Z : ℝ, Z = ∑' d : ℕ, (nu c d : ℝ) * (d : ℝ) ^ (-x) := ⟨_, rfl⟩
+  rw [← hZ] at hsbound
+  have hnn : ∀ d : ℕ, 0 ≤ (nu c d : ℝ) * (d : ℝ) ^ (-x) :=
+    fun d => mul_nonneg (Nat.cast_nonneg _) (Real.rpow_nonneg (Nat.cast_nonneg d) _)
+  have hZ0 : 0 ≤ Z := by rw [hZ]; exact tsum_nonneg hnn
+  have hrp0 : ∀ d : ℕ, 0 ≤ (d : ℝ) ^ (-x) := fun d => Real.rpow_nonneg (Nat.cast_nonneg d) _
+  -- termwise bound
+  have hterm : ∀ d ∈ Finset.Icc 1 Y,
+      (((rootsMod c d).filter (badRoot c m e d)).card : ℝ) * (d : ℝ) ^ (-x)
+        ≤ (if Nat.Coprime d L then Θ * (4 / (N : ℝ) ^ 2 * ∑ k ∈ Finset.range N,
+            ∑ k' ∈ Finset.range N, ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖) * (d : ℝ) ^ (-x)
+          else 0)
+          + ∑ ℓ ∈ S, (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) := by
+    intro d hd
+    have hd1 := (Finset.mem_Icc.mp hd).1
+    have hsecond : 0 ≤ ∑ ℓ ∈ S, (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) := by
+      apply Finset.sum_nonneg
+      intro ℓ _
+      split_ifs
+      · exact hnn d
+      · exact le_rfl
+    by_cases hcop : Nat.Coprime d L
+    · rw [if_pos hcop]
+      have h1 := bad_card_le c m e he S hS5 d hd1 (by rw [← hL]; exact hcop.symm) N hN0
+        (by rw [← hL]; exact h3N)
+      rw [← hL, ← hΘ] at h1
+      have h2 := mul_le_mul_of_nonneg_right h1 (hrp0 d)
+      linarith
+    · rw [if_neg hcop, zero_add]
+      have hex : ∃ ℓ ∈ S, ℓ ∣ d := by
+        by_contra hne
+        push Not at hne
+        apply hcop
+        rw [hL]
+        apply Nat.Coprime.prod_right
+        intro ℓ hℓ
+        exact ((Nat.Prime.coprime_iff_not_dvd (hS5 ℓ hℓ).1).mpr (hne ℓ hℓ)).symm
+      obtain ⟨ℓ, hℓ, hℓd⟩ := hex
+      have h1 : (((rootsMod c d).filter (badRoot c m e d)).card : ℝ) ≤ nu c d := by
+        unfold nu
+        exact_mod_cast Finset.card_filter_le _ _
+      have h2 : (nu c d : ℝ) * (d : ℝ) ^ (-x)
+          ≤ ∑ ℓ' ∈ S, (if ℓ' ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) := by
+        have h3 : (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0)
+            ≤ ∑ ℓ' ∈ S, (if ℓ' ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) :=
+          Finset.single_le_sum
+            (f := fun ℓ' : ℕ => (if ℓ' ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0))
+            (fun ℓ' _ => by split_ifs <;> first | exact hnn d | exact le_rfl) hℓ
+        rwa [if_pos hℓd] at h3
+      exact (mul_le_mul_of_nonneg_right h1 (hrp0 d)).trans h2
+  refine (Finset.sum_le_sum hterm).trans ?_
+  rw [Finset.sum_add_distrib]
+  -- second part: moduli divisible by an auxiliary prime
+  have hpart2 : ∑ d ∈ Finset.Icc 1 Y, ∑ ℓ ∈ S,
+      (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) ≤ ε / 3 / (x - 1) := by
+    rw [Finset.sum_comm]
+    have h1 : ∀ ℓ ∈ S, ∑ d ∈ Finset.Icc 1 Y,
+        (if ℓ ∣ d then (nu c d : ℝ) * (d : ℝ) ^ (-x) else 0) ≤ ε / (6 * n * C) * Z := by
+      intro ℓ hℓ
+      obtain ⟨hℓp, hℓ3, hℓ5⟩ := hS5 ℓ hℓ
+      have h2 := multiples_sum_le c ℓ hℓp hℓ3 (hS3c ℓ hℓ) x hs Y
+      rw [← hZ] at h2
+      have hℓR : (1 : ℝ) ≤ ℓ := by exact_mod_cast hℓp.one_le
+      have h3 : (ℓ : ℝ) ^ (-x) ≤ (ℓ : ℝ) ^ (-1 : ℝ) :=
+        Real.rpow_le_rpow_of_exponent_le hℓR (by linarith)
+      rw [Real.rpow_neg_one] at h3
+      have h4 := hSbig ℓ hℓ
+      have h5 : (ℓ : ℝ)⁻¹ ≤ ε / (6 * n * C) := by
+        have h6 : 0 < 6 * (n : ℝ) * C / ε := by positivity
+        have h7 : (ℓ : ℝ)⁻¹ ≤ (6 * (n : ℝ) * C / ε)⁻¹ := inv_anti₀ h6 h4
+        rw [inv_div] at h7
+        exact h7
+      exact h2.trans (mul_le_mul_of_nonneg_right (h3.trans h5) hZ0)
+    refine (Finset.sum_le_sum h1).trans ?_
+    rw [Finset.sum_const, hScard, nsmul_eq_mul]
+    have h8 : (n : ℝ) * (ε / (6 * n * C) * Z) ≤ (n : ℝ) * (ε / (6 * n * C) * (2 * C / (x - 1))) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsbound (by positivity))
+        (by positivity)
+    have e1 : (n : ℝ) * (ε / (6 * n * C) * (2 * C / (x - 1))) = ε / 3 / (x - 1) := by
+      field_simp
+      ring
+    linarith
+  -- first part: moduli coprime to `L`
+  have hpart1 : ∑ d ∈ Finset.Icc 1 Y, (if Nat.Coprime d L then Θ * (4 / (N : ℝ) ^ 2
+        * ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+          ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖) * (d : ℝ) ^ (-x) else 0)
+      ≤ 2 * ε / 3 / (x - 1) := by
+    rw [← Finset.sum_filter]
+    have e1 : ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+          Θ * (4 / (N : ℝ) ^ 2 * ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+            ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖) * (d : ℝ) ^ (-x)
+        = Θ * (4 / (N : ℝ) ^ 2) * ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+            ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+              ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ * (d : ℝ) ^ (-x) := by
+      simp only [Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl (fun k _ => ?_)
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl (fun k' _ => ?_)
+      refine Finset.sum_congr rfl (fun d _ => ?_)
+      ring
+    rw [e1]
+    have hkk : ∀ k ∈ Finset.range N, ∀ k' ∈ Finset.range N,
+        ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+          ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ * (d : ℝ) ^ (-x)
+        ≤ (if k = k' then 2 * C / (x - 1) else 0) + ε' / (x - 1) := by
+      intro k hk k' hk'
+      have hεx : 0 ≤ ε' / (x - 1) := by positivity
+      by_cases hkk' : k = k'
+      · rw [if_pos hkk']
+        have h1 : ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+            ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ * (d : ℝ) ^ (-x)
+            ≤ ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+              (nu c d : ℝ) * (d : ℝ) ^ (-x) :=
+          Finset.sum_le_sum (fun d _ =>
+            mul_le_mul_of_nonneg_right (norm_Sx_le c _ d) (hrp0 d))
+        have h2 : ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+            (nu c d : ℝ) * (d : ℝ) ^ (-x) ≤ Z := by
+          rw [hZ]
+          exact hs.sum_le_tsum _ (fun d _ => hnn d)
+        linarith
+      · rw [if_neg hkk', zero_add]
+        have hg : ((k : ℤ) - (k' : ℤ)) ≠ 0 := by
+          intro h
+          apply hkk'
+          omega
+        have hgmem : ((k : ℤ) - (k' : ℤ)) ∈ Finset.Icc (-(N : ℤ)) N := by
+          have h1 := Finset.mem_range.mp hk
+          have h2 := Finset.mem_range.mp hk'
+          rw [Finset.mem_Icc]
+          constructor <;> omega
+        exact hηgb _ hg x hx1 (lt_of_lt_of_le hxb (by linarith [hη₁le _ hgmem])) Y
+    have hsum : ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+          ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+            ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ * (d : ℝ) ^ (-x)
+        ≤ (N : ℝ) * (2 * C / (x - 1)) + (N : ℝ) * ((N : ℝ) * (ε' / (x - 1))) := by
+      calc ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+            ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+              ‖Sx c (((k : ℤ) - (k' : ℤ)) * Linv L d) d‖ * (d : ℝ) ^ (-x)
+          ≤ ∑ k ∈ Finset.range N, ∑ k' ∈ Finset.range N,
+              ((if k = k' then 2 * C / (x - 1) else 0) + ε' / (x - 1)) :=
+            Finset.sum_le_sum (fun k hk => Finset.sum_le_sum (fun k' hk' => hkk k hk k' hk'))
+        _ = ∑ k ∈ Finset.range N, (2 * C / (x - 1) + (N : ℝ) * (ε' / (x - 1))) := by
+            apply Finset.sum_congr rfl
+            intro k hk
+            rw [Finset.sum_add_distrib, Finset.sum_ite_eq, if_pos hk, Finset.sum_const,
+              Finset.card_range, nsmul_eq_mul]
+        _ = (N : ℝ) * (2 * C / (x - 1)) + (N : ℝ) * ((N : ℝ) * (ε' / (x - 1))) := by
+            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+            ring
+    have hcoef : 0 ≤ Θ * (4 / (N : ℝ) ^ 2) := by positivity
+    refine (mul_le_mul_of_nonneg_left hsum hcoef).trans ?_
+    have e2 : Θ * (4 / (N : ℝ) ^ 2) * ((N : ℝ) * (2 * C / (x - 1))
+          + (N : ℝ) * ((N : ℝ) * (ε' / (x - 1))))
+        = (8 * C * (Θ / N) + 4 * Θ * ε') / (x - 1) := by
+      field_simp
+      ring
+    rw [e2]
+    have h1 : Θ / N ≤ 6 * (3 / 5 : ℝ) ^ n := by
+      rw [div_le_iff₀ hNR]
+      have h2 : (3 / 5 : ℝ) ^ n * L ≤ (3 / 5 : ℝ) ^ n * (6 * N) :=
+        mul_le_mul_of_nonneg_left hL6NR (by positivity)
+      linarith
+    have h3 : 8 * C * (Θ / N) ≤ ε / 3 := by
+      have h4 : 8 * C * (Θ / N) ≤ 8 * C * (6 * (3 / 5 : ℝ) ^ n) :=
+        mul_le_mul_of_nonneg_left h1 (by positivity)
+      linarith
+    have h5 : 4 * Θ * ε' ≤ ε / 3 := by
+      have h6 : 4 * Θ * ε' ≤ 4 * L * ε' := by
+        have := mul_le_mul_of_nonneg_right hΘleL hε'pos.le
+        linarith
+      have e3 : 4 * (L : ℝ) * ε' = ε / 3 := by
+        rw [hε']
+        field_simp
+        ring
+      linarith
+    have h7 : (8 * C * (Θ / N) + 4 * Θ * ε') / (x - 1) ≤ (ε / 3 + ε / 3) / (x - 1) :=
+      div_le_div_of_nonneg_right (by linarith) hxpos.le
+    have e4 : (ε / 3 + ε / 3) / (x - 1) = 2 * ε / 3 / (x - 1) := by ring
+    linarith
+  have e5 : 2 * ε / 3 / (x - 1) + ε / 3 / (x - 1) = ε / (x - 1) := by
+    field_simp
+    ring
+  linarith
+
+end reductionMain
+
 
 
 end OMA477

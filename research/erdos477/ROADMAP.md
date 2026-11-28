@@ -352,3 +352,18 @@ Si N(n) ≥ (n−1)/(2k) pour tout n ≥ n₀, alors Σ_{d ≤ Y} b_d/d ≥ (1/(
 Σ_{d ≤ Y} b_d/d ≤ e·Σ b_d·d^{-x} avec x = 1 + 1/log Y : contradiction. Conclusion : pour tout ensemble fini C de
 non-cubes, tout k et tout T₀, il existe T ≥ T₀ avec k·Σ_{c∈C} #LargeBad(c, T, A_c) ≤ T ; la petite zone
 (`small_range`) vaut pour tout T. Puis `AvoidFinite` comme dans `avoid_of_density`.
+
+## M8 prouvé en Lean (2026-11-28, 15 h 35 UTC)
+
+`build/red_classes.lean`, `red_arcs.lean`, `red_bad.lean`, `red_main.lean` ; le tout dans `lean/e477_core.lean`
+(autonome, environ 3 500 lignes) :
+
+    def badRoot (c m e : ℤ) (d r : ℕ) : Prop :=
+      ∃ s : ℤ, 4 * e * (c - ((r : ℤ) + d * m) ^ 3) = d * ((d : ℤ) ^ 2 + 3 * s ^ 2)
+    theorem bad_pairs_bound (c : ℤ) (hc0 : c ≠ 0) (C : ℝ) (hC : MV) (hsplit : split_not_summable)
+        (m e : ℤ) (he : e ^ 2 = 1) (ε : ℝ) (hε : 0 < ε) :
+        ∃ η : ℝ, 0 < η ∧ ∀ x : ℝ, 1 < x → x < 1 + η → ∀ Y : ℕ,
+          ∑ d ∈ Finset.Icc 1 Y,
+            (((rootsMod c d).filter (badRoot c m e d)).card : ℝ) * (d : ℝ) ^ (-x) ≤ ε / (x - 1)
+
+Il ne reste que M9 (raccord à la chaîne par sommation d'Abel) et le fichier final.
