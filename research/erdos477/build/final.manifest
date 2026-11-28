@@ -1,0 +1,36 @@
+# Manifest of the single final file for Erdős 477 (X³). Rebuild: python3 -I assemble.py final.manifest <out.lean>
+| import FormalConjectures.ErdosProblems.«477»
+| import Mathlib
+|
+| namespace OMA477
+|
+| section sieve
+body ../lean/e477_main.lean OMA477
+| end sieve
+|
+| section meanvalue
+body ../lean/e477_mv.lean OMA477
+| end meanvalue
+part small_a.lean
+part small_b.lean
+part final_b.lean
+part chain_b.lean
+part split.lean
+part core_roots.lean
+part core_series.lean
+part core_chars.lean
+part core_weights.lean
+part core_assembly.lean
+part red_classes.lean
+part red_arcs.lean
+part red_bad.lean
+part red_main.lean
+part fin_blocks.lean
+part fin_large.lean
+part fin_goodT.lean
+part fin_final.lean
+|
+| end OMA477
+|
+| theorem OMA.disproof : ¬ (type_of% @Erdos477.erdos_477.variants.X_pow_three) :=
+|   OMA477.disproof_final
