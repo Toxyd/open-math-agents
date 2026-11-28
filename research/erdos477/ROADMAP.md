@@ -392,3 +392,5 @@ forme `∃ x, A → B` (le linter `existsImplication` de formal-conjectures lèv
 Pull request : https://github.com/lefttosolve2/open-math-agents/pull/34744 (branche `oma/Erdos477.erdos_477.variants.X_pow_three`
 du fork). Bail rendu par `tools/oma.sh submit` ; la boucle de maintien du bail est arrêtée. Note finale : #160470.
 À suivre : verdict de l'intégration continue amont, puis fusion.
+
+Vérification amont (action `check` de la PR 34744) : SUCCESS, constatée le 2026-11-28 à 16 h 37 UTC. PR encore ouverte, non fusionnée.
