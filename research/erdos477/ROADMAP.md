@@ -169,3 +169,38 @@ k · #{t ∈ [-T, T] : ∃ d ≤ T/A, ∃ s, d ∣ c - t³ et 4|c - t³| = d(d²
 Plan : t ↦ (d, r = t mod d, signe e, m = (t - r)/d) ; blocs dyadiques d ∈ (T/2^{j+1}, T/2^j] ; dans le bloc j,
 X ≤ 2^{j+3} et Λ = 2^{⌊j/(2n+1)⌋} dans `small_bound_uncond`, d'où au plus 9·2^{-⌊j/(2n+1)⌋}·2^{j+3}·... par couple ;
 avec (MV), le bloc j pèse au plus C'·T·2^{-⌊j/(2n+1)⌋} : série géométrique.
+
+## Avancement du 2026-11-28 (fin de journée) : petits diviseurs bouclés, tout est réduit à `LargeRange`
+
+`lean/e477_chain.lean` (environ 2130 lignes, un seul fichier, axiomes standard) contient toute la chaîne :
+
+    theorem small_range (c) (hc : ¬ ∃ m, m^3 = c) (k : ℕ) : ∃ A, 0 < A ∧ ∀ T, k * (SmallBad c T (T / A)).card ≤ T
+    def LargeRange (c : ℤ) : Prop := ∀ k A, 0 < A → ∃ T₀, ∀ T ≥ T₀, k * (LargeBad c T A).card ≤ T
+    theorem densityZero_of_largeRange : (∀ c, (¬ ∃ m, m^3 = c) → LargeRange c) → DensityZero
+    theorem disproof_of_largeRange : (∀ c, (¬ ∃ m, m^3 = c) → LargeRange c) → ¬ X_pow_three
+
+où `LargeBad c T A` est l'ensemble des t ∈ [-T, T] pour lesquels il existe d > T/A et s avec d ∣ c - t³ et
+4|c - t³| = d(d² + 3s²). Il ne reste donc qu'à prouver `LargeRange c` pour tout non-cube c.
+
+Le fichier est reconstruit par `build/assemble.py` à partir de `lean/e477_main.lean`, `lean/e477_mv.lean` et des
+morceaux `build/small_a.lean`, `build/small_b.lean`, `build/final_a.lean`, `build/chain.lean`.
+
+### Point d'attention pour le fichier final
+
+Le linter `linter.style.existsImplication` de formal-conjectures lève une erreur sur les énoncés de la forme
+`∃ x, A → B` (ici dans `avoid_of_density`, ligne « ∃ T₀ : ℕ, c ∈ C → ∀ T … »). Le correcteur n'autorise pas de
+`set_option` pour le désactiver : il faudra reformuler ces énoncés (`∃ T₀, ∀ T, c ∈ C → …`). Aucun guillemet
+double n'est permis non plus.
+
+### Ce qui reste : `LargeRange` (la partie lourde)
+
+Équivalent mathématique : le nombre de solutions de x³ + y³ + z³ = c dans une boîte de côté B est o(B).
+Voie « douce » (section 13 de PROOF.md), avec ses prérequis Lean :
+- (H1) lemme chinois pour les racines et les sommes exponentielles S(h, k₁k₂) ;
+- (H2) second moment de S(h·b, k₁) et Cauchy–Schwarz ;
+- (H3) borne uniforme, par classe modulo k₁, de Σ ν(k₂) : demande de compter les idéaux dont la norme est dans une
+  classe de congruence, ce que Mathlib ne fournit pas (il ne compte que par classe d'idéaux) ;
+- (H4) divergence de Σ 1/q sur les premiers q avec ν(q) = 3 (pôle de ζ_K, produit eulérien) ;
+- (H5) passage des sommes de Weyl au comptage dans un arc (noyau de Fejér ou majorant trigonométrique) ;
+- (H6) crible par classes et assemblage.
+(H3) et (H4) sont les points à risque.
