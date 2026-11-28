@@ -324,3 +324,31 @@ M7 (`core_assembly`). Les fichiers `core_prefix*_scratch.lean` ne servent qu'à 
 - M9. Chaîne : remplacer `LargeRange` par une version « il existe T arbitrairement grand » obtenue par sommation
   d'Abel à partir de la borne en série de Dirichlet, pour un ensemble fini de c à la fois.
 - Fichier final : un seul fichier, sans guillemet double, sans l'énoncé `∃ T₀, c ∈ C → …`, moins de 30 minutes.
+
+### Conception détaillée de M8 et M9 (à suivre telle quelle)
+
+Notations : e = ±1, m ∈ ℤ fixés ; t = r + d·m ; couple « mauvais » (d, r) :
+`∃ s : ℤ, 4·e·(c − t³) = d·(d² + 3·s²)`. Alors W := 3d·(4e(c − t³) − d³) = (3ds)².
+
+M8, pour d premier à L = ∏ S (S ensemble fini de premiers ℓ ≡ 2 mod 3, ℓ ≥ 5, ℓ ∤ c) :
+1. u := ((r·Linv L d) mod d) ∈ [0, d), j := ⌊u·L/d⌋ < L. Faits : u·L = d·j + r ; |u/d − (2j+1)/(2L)| ≤ 1/(2L) ;
+   e(g·u/d) = e(g·Linv·r/d).
+2. `adm ℓ d j := ∃ z : ℤ, ℓ ∣ 3d·(4e(c − (d(m − j))³) − d³) − z²`. Un couple mauvais donne `adm ℓ d j` pour tout ℓ ∈ S
+   (car t ≡ d(m − j) mod ℓ). `adm` ne dépend que de j mod ℓ.
+3. Pour ℓ ∤ d : #{a < ℓ : adm ℓ d a} ≤ (ℓ+1)/2 (injection a ↦ racine z réduite dans [0, (ℓ−1)/2], injective car
+   a ↦ W est injective modulo ℓ : cube injectif). Par restes chinois (injection j ↦ (j mod ℓ, j mod L')) :
+   #{j < L : ∀ ℓ ∈ S, adm ℓ d j} ≤ ∏ (ℓ+1)/2.
+4. Majorant : pour |w| ≤ 1/(6N), |Σ_{k<N} e(k·w)| ≥ N/2 (cos ≥ 1/2 sur [−π/3, π/3]). Avec N = L/3 :
+   #{r racine : j(r) = j} ≤ (4/N²)·Σ_{k,k'<N} ‖Sx c ((k−k')·Linv L d) d‖ ≤ (4/N²)·(N·ν(d) + Σ_{k≠k'} ‖Sx …‖).
+5. Somme sur d ≤ Y premiers à L, pondérée par d^{-x} : terme principal ≤ (4Θ/N)·2C/(x−1) avec Θ = ∏(ℓ+1)/2,
+   4Θ/N ≤ 24·(3/5)^n ; termes d'erreur par `core_bound` (g = k − k' ≠ 0, ε' = ε/(12L)).
+6. d divisible par un ℓ ∈ S : Σ ≤ (Σ_{ℓ∈S} 1/ℓ)·2C/(x−1) grâce à `nu_two_mul`.
+Énoncé visé : ∀ ε > 0, ∃ η > 0, ∀ x ∈ (1, 1+η), ∀ Y,
+  Σ_{d ∈ Icc 1 Y} #{r ∈ rootsMod c d : mauvais} · d^{-x} ≤ ε/(x−1).
+
+M9 : t mauvais dans [−T, T] avec d > T/A ⇒ d ≤ 2T (pour T³ ≥ |c|), r = t mod d, m = ⌊t/d⌋ ∈ [−A−1, A],
+e = signe(c − t³). Donc #LargeBad(c, T, A) ≤ Σ_{m, e} N_{m,e}(2T), N(Y) = nombre de couples mauvais avec d ≤ Y.
+Si N(n) ≥ (n−1)/(2k) pour tout n ≥ n₀, alors Σ_{d ≤ Y} b_d/d ≥ (1/(2k))·(log(Y/(n₀+1)) − 2), alors que
+Σ_{d ≤ Y} b_d/d ≤ e·Σ b_d·d^{-x} avec x = 1 + 1/log Y : contradiction. Conclusion : pour tout ensemble fini C de
+non-cubes, tout k et tout T₀, il existe T ≥ T₀ avec k·Σ_{c∈C} #LargeBad(c, T, A_c) ≤ T ; la petite zone
+(`small_range`) vaut pour tout T. Puis `AvoidFinite` comme dans `avoid_of_density`.
