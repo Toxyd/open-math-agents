@@ -204,3 +204,52 @@ Voie « douce » (section 13 de PROOF.md), avec ses prérequis Lean :
 - (H5) passage des sommes de Weyl au comptage dans un arc (noyau de Fejér ou majorant trigonométrique) ;
 - (H6) crible par classes et assemblage.
 (H3) et (H4) sont les points à risque.
+
+## Reconnaissance pour `LargeRange` (2026-11-28, 14 h UTC)
+
+### Ce que Mathlib v4.33.1 contient ou non
+
+- `NumberField.Ideal.tendsto_norm_le_and_mk_eq_div_atTop` : comptage des idéaux par classe d'idéaux. Sa preuve
+  applique `ZLattice.covolume.tendsto_card_le_div'` (points d'un réseau L dans un cône X, F homogène) au réseau d'un
+  idéal ; les quatre hypothèses géométriques ne dépendent pas du réseau.
+- Pas de comptage par classes de rayon, pas de comptage de points d'un translaté de réseau, pas de produit eulérien
+  pour `dedekindZeta` (seulement la définition et le résidu).
+
+### Pistes écartées (ne pas les reprendre)
+
+1. **Sous-réseaux au lieu de translatés.** Les indicatrices de sous-groupes de (O_K/q) engendrent exactement les
+   fonctions invariantes par homothétie. On n'obtient donc que la classe de la norme modulo les cubes de F_q^×.
+   Or |S(g·b, q)| dépend de b modulo μ₃, c'est-à-dire de la composante complémentaire : cette information ne sert à rien.
+2. **Un seul premier q par module d.** Ne donne qu'un gain d'un facteur constant sur Σ|S|, alors que le comptage par
+   arcs demande un vrai o(1).
+3. **Compter les translatés de réseau** : demanderait de reprendre la preuve par intégrales de boîtes de Mathlib.
+
+### Voie retenue : tout faire en densité logarithmique
+
+Observation : `AvoidFinite` ne demande qu'UN T convenable pour chaque ensemble fini de non-cubes. Il suffit donc que,
+pour chaque c, la moyenne logarithmique (1/log Y)·Σ_{T ≤ Y} (1/T)·#bad_c(T)/T tende vers 0. La zone des petits d est
+déjà bornée pour tout T ; seule la zone des grands d passe en moyenne logarithmique.
+
+En moyenne logarithmique, l'erreur d'équirépartition devient (1/log Y)·Σ_{d ≤ 2Y} |S(j·L̄, d)|/d, majorée par
+e²·(s-1)·Σ_d |S(j·L̄, d)|·d^{-s} avec s = 1 + 1/log(2Y). Il suffit donc de l'énoncé en séries de Dirichlet
+
+    (W_log)  pour j ≠ 0 et L fixés : Σ_{(d,L)=1} |S(j·L̄, d)|·d^{-s} ≤ ε/(s-1) pour s proche de 1.
+
+Prérequis, tous « doux » :
+- (L1) Σ ν(k)·k^{-s} ≤ C/(s-1) : par sommation d'Abel à partir de (MV), déjà prouvé.
+- (L2) Équirépartition logarithmique des entiers pondérés par ν dans les classes modulo k₁. Idée : écrire k = m·n avec
+  m produit de premiers ≡ 2 (mod 3) ; alors ν(k) = ν(n) (racine unique modulo p^j pour ces premiers), et les m sont
+  équirépartis modulo k₁ en densité logarithmique parce que les premiers ≡ 2 (mod 3) le sont modulo 3k₁
+  (`LSeries_residueClass_lower_bound` de Mathlib, à compléter par la majoration) : pour un caractère χ non trivial
+  modulo k₁, Π_{p ≡ 2 (3)} |1 - χ(p)p^{-s}|^{-1} reste borné alors que Π (1 - p^{-s})^{-1} → ∞.
+  Demande : multiplicativité de ν (lemme chinois sur les racines), caractères de Dirichlet, produits eulériens.
+- (L3) Second moment : Σ_{b unité mod k₁} |S(g·b, k₁)|² ≤ k₁·ν(k₁)·(g, k₁), puis Cauchy–Schwarz.
+- (L4) Divergence de Σ 1/q sur les premiers q avec ν(q) = 3. Voie : Σ_p ν(p)p^{-s} = log(1/(s-1)) + O(1), ce qui demande
+  une minoration Σ ν(k)k^{-s} ≥ c/(s-1) (idéaux à quotient cyclique) et le produit eulérien de cette série.
+  C'est le point le plus incertain.
+- (L5) Majorant de Fejér pour l'indicatrice d'un arc ; factorisation chinoise de S(g, k₁k₂).
+- (L6) Crible par classes modulo L = ℓ₁…ℓ_r, traitement des d divisibles par un ℓ_i (via l'idéal premier de norme ℓ_i),
+  moyenne logarithmique, et adaptation de la chaîne : remplacer `DensityZero` par sa version logarithmique.
+
+Estimation : 5 000 à 8 000 lignes de Lean, une dizaine de sessions ou plus. Ordre conseillé, le plus risqué d'abord :
+(L4), puis (L2), puis (L3) et (L5), enfin (L6).
