@@ -142,3 +142,30 @@ Fint d r κ e m = 9·s². Avec Λ ≈ X^{1/(2n+2)}, #B ≤ 12·X^{1 - 1/(2n+2)}.
 3. **Grands d** : lemmes 4 et 5 sous la forme douce (section 13 de PROOF.md) : comptage d'idéaux dans les classes
    modulo k₁, divergence de Σ 1/q sur les premiers q avec ν(q) = 3, majorant trigonométrique d'un intervalle.
 4. **Assemblage** de `DensityZero`, puis fichier unique conforme au correcteur.
+
+## Avancement du 2026-11-28 (nuit) : (MV) démontré
+
+`lean/e477_mv.lean` (environ 540 lignes, axiomes standard) :
+
+    theorem MV (c : ℤ) (hc : ¬ ∃ m : ℤ, m ^ 3 = c) : ∃ C : ℝ, ∀ y : ℕ, ((Spairs c y).card : ℝ) ≤ C * y
+
+où `Spairs c y` est l'ensemble des couples (d, r) avec 1 ≤ d ≤ y, r < d, d ∣ r³ - c. Donc Σ_{d ≤ y} ν(d) ≤ C·y.
+
+Méthode (sans premiers « mauvais », sans Hensel, sans multiplicativité de ν) :
+- K = AdjoinRoot (X³ - c), θ sa racine ; `norm_sub_theta` : N(a - θ) = a³ - c (via le polynôme caractéristique
+  de la multiplication par θ) ; `norm_int` : N(d) = d³ ; `norm_wO` : N(a² + aθ + θ²) = (a³ - c)².
+- I = (d, r - θ), I' = (d, r² + rθ + θ²). Avec r³ - c = d·k et A = 3r² + 3rd + d² :
+  `absNorm_Idr_dvd` : N(I) ∣ 27c²·d (identité polynomiale exprimant 27c²·d dans l'idéal (d³, dk, dA)) ;
+  `absNorm_Idr'_dvd` : N(I') ∣ 27c²·d² (via A³ = (3A + 2k)k² + (A - 2k)(k + A)²) ;
+  `Idr_mul_Idr'_le` : I·I' ⊆ (d), d'où `dvd_absNorm_Idr` : d ∣ 27c²·N(I).
+- `nzero` : plus petit entier > 0 de I ; `pair_facts` regroupe les faits ; `Phi` : (d, r) ↦ (I, M·N(I)/d, r/n₀)
+  est injective à valeurs dans {idéaux de norme ≤ M·y} × [0, M²] × [0, M²], avec M = 27c² (`card_Spairs_le`).
+- `ideal_count_le` : au plus C·y idéaux de norme ≤ y, tiré de `NumberField.Ideal.tendsto_norm_le_div_atTop`.
+
+### Prochaine étape : sommation sur les petits d
+
+But : pour tout k, il existe A et T₀ tels que pour T ≥ T₀,
+k · #{t ∈ [-T, T] : ∃ d ≤ T/A, ∃ s, d ∣ c - t³ et 4|c - t³| = d(d² + 3s²)} ≤ T.
+Plan : t ↦ (d, r = t mod d, signe e, m = (t - r)/d) ; blocs dyadiques d ∈ (T/2^{j+1}, T/2^j] ; dans le bloc j,
+X ≤ 2^{j+3} et Λ = 2^{⌊j/(2n+1)⌋} dans `small_bound_uncond`, d'où au plus 9·2^{-⌊j/(2n+1)⌋}·2^{j+3}·... par couple ;
+avec (MV), le bloc j pèse au plus C'·T·2^{-⌊j/(2n+1)⌋} : série géométrique.

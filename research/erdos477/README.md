@@ -18,6 +18,7 @@ Compile from a formal-conjectures checkout with `lake env lean <file>`.
 | `lean/e477_density.lean` | `DensityZero -> AvoidFinite` |
 | `lean/e477_pairs.lean` | N = u^3 - v^3, N != 0 gives d > 0, d \| N, 4\|N\| = d(d^2 + 3 s^2); bijection lemma |
 | `lean/e477_main.lean` | abstract square sieve; `square_sieve`; `primesQuant` (at least L primes = 2 mod 3 in (L, L^160]); `small_bound_uncond` |
+| `lean/e477_mv.lean` | cubic field Q(c^(1/3)); norms of d, a - theta, a^2 + a theta + theta^2; ideals (d, r - theta); `MV`: the number of pairs (d, r), d <= y, r < d, d \| r^3 - c, is O(y) |
 
 The single statement still missing in Lean is `DensityZero` (see `e477_density.lean`).
 
