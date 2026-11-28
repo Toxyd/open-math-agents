@@ -253,3 +253,45 @@ Prérequis, tous « doux » :
 
 Estimation : 5 000 à 8 000 lignes de Lean, une dizaine de sessions ou plus. Ordre conseillé, le plus risqué d'abord :
 (L4), puis (L2), puis (L3) et (L5), enfin (L6).
+
+## Bloc L4 prouvé en Lean (2026-11-28, 14 h 50 UTC)
+
+`lean/e477_split.lean` (autonome, 1 441 lignes) et `build/split.lean` (morceau pour `assemble.py`) :
+
+    def Psplit (c : ℤ) (p : ℕ) : Prop :=
+      p.Prime ∧ p % 3 = 1 ∧ ¬ (p : ℤ) ∣ 3 * c ∧ ∃ r : ℤ, (p : ℤ) ∣ r ^ 3 - c
+    theorem split_not_summable (c : ℤ) (hc : ¬ ∃ m : ℤ, m ^ 3 = c) :
+        ¬ Summable (fun p : ℕ => if Psplit c p then (1 : ℝ) / p else 0)
+
+Axiomes : propext, Classical.choice, Quot.sound. `lean/e477_chain.lean` (3 381 lignes) contient maintenant ce bloc.
+
+Méthode (aucun produit eulérien) :
+- idéal premier de norme p ↦ racine cubique de c modulo p, injectif pour p ∤ 3c (deux idéaux distincts donneraient
+  p² | r³ − c et p² | (r+p)³ − c) ; au plus 3 idéaux premiers au-dessus de p ;
+- log N(I) ≤ somme des log N(P) sur les puissances P^j | I, d'où Σ log N(I)·N(I)^{-x} ≤ P(x)·ζ_K(x) ;
+- différence finie ζ_K(x) − ζ_K(x+h) ≤ h·Σ log N(I)·N(I)^{-x} et pôle de ζ_K (Mathlib) : P(x) ≥ 0,62/(x−1) ;
+- les premiers ≡ 2 (mod 3) contribuent au plus 1/(2(x−1)) + C (`residueClass_upper_bound`, copie symétrique de la
+  minoration de Mathlib) ; le reste vient des premiers décomposés, ce qui contredit la sommabilité de 1/p.
+
+### Plan affiné pour la suite (remplace L1–L6 ci-dessus quand il y a divergence)
+
+Outil central, qui remplace tous les produits eulériens : **lemme d'épluchage**. Si F est sommable et F(p·m) = z·F(m)
+pour tout m, alors Σ_m F(m) = (1 − z)^{-1}·Σ_{p ∤ m} F(m) (on sépare les multiples de p et on réindexe m = p·m').
+
+- M1. Racines modulo d en entiers naturels (`(range d).filter (d ∣ r³ − c)`), ν(d), sommes S(a, d) = Σ e(a·r/d).
+  Lemmes de fibre : ν(ℓ·d) = ν(d) pour ℓ ≡ 2 (mod 3), ℓ ∤ 3c ; ν(q·m) = 3·ν(m) pour q décomposé, q ∤ m ;
+  ν(q·d) ≤ 3·ν(d) toujours. Bijection chinoise et |S(a, k·m)| ≤ |S(a·m̄, k)|·ν(m). Second moment
+  Σ_b |S(h·b, k)|² ≤ k·ν(k) pour (h, k) = 1.
+- M2. Z(x) = Σ ν(d)·d^{-x} ≤ C/(x−1) à partir de (MV) ; lemme d'épluchage.
+- M4. Σ 1/p diverge sur les premiers d'une classe inversible modulo N quelconque (même argument que la fin de L4, à
+  partir de `LSeries_residueClass_lower_bound` et `summable_residueClass_non_primes_div`).
+- M5. Équirépartition : pour k fixé, a(m) ≥ 0 invariant par multiplication par les premiers p ≡ 2 (mod 3) choisis,
+  |Σ a(m)χ(m)m^{-x}| ≤ Π (1 − p^{-x})/|1 − χ(p)p^{-x}| · Σ a(m)m^{-x} (épluchage, récurrence sur l'ensemble fini de
+  premiers), puis orthogonalité des caractères (`DirichletCharacter.sum_char_inv_mul_char_eq`).
+- M6. A_Q(x) = Σ g^{#{q ∈ Q : q ∥ d}}·ν(d)·d^{-x} ≤ Π_{q ∈ Q} (1 − 0,6·q^{-x})·Z(x), par récurrence sur Q :
+  A_Q = A_{Q'} − (1 − g)·Σ_{q ∥ d} F'(d), avec Σ_{q | d} F'(d) ≤ 3·q^{-x}·A_{Q'}.
+- M7. Assemblage du cœur : Σ_{(d,L)=1} |S(h·L̄, d)|·d^{-x} ≤ ε/(x−1), en découpant d = k·m selon l'ensemble K des
+  q ∈ Q divisant d exactement une fois.
+- M8. Arcs et noyau de Fejér (perte d'un facteur constant acceptée), crible par classes modulo L, réduction depuis
+  les couples (d, r) tels que 3·(4e(c − t³)/d − d²) est neuf fois un carré.
+- M9. Adaptation de la chaîne : un seul T convenable pour un ensemble fini de c, par sommation d'Abel.
