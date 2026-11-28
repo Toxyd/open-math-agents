@@ -520,3 +520,244 @@ theorem not_summable_primes_class (N : ℕ) [NeZero N] (a : ZMod N) (ha : IsUnit
   linarith
 
 end dirdiv
+
+section equidist
+
+/-- Many primes `≡ 2 (mod 3)` in a prescribed invertible class modulo `k`, avoiding `E`. -/
+lemma exists_primes_class (k : ℕ) [NeZero k] (hk3 : Nat.Coprime 3 k) (β : ZMod k)
+    (hβ : IsUnit β) (E : Finset ℕ) (M : ℝ) :
+    ∃ P : Finset ℕ, (∀ p ∈ P, p.Prime ∧ p % 3 = 2 ∧ (p : ZMod k) = β ∧ p ∉ E)
+      ∧ M ≤ ∑ p ∈ P, (1 : ℝ) / p := by
+  classical
+  have hk0 : 0 < k := NeZero.pos k
+  have : NeZero (3 * k) := ⟨by omega⟩
+  obtain ⟨x₀, hx3, hxk⟩ : ∃ x₀ : ℕ, x₀ ≡ 2 [MOD 3] ∧ x₀ ≡ β.val [MOD k] :=
+    ⟨_, (Nat.chineseRemainder hk3 2 β.val).2⟩
+  have hβv : Nat.Coprime β.val k := by
+    rw [← ZMod.isUnit_iff_coprime, ZMod.natCast_zmod_val]
+    exact hβ
+  have hcop : Nat.Coprime x₀ (3 * k) := by
+    apply Nat.Coprime.mul_right
+    · rw [Nat.coprime_iff_gcd_eq_one, hx3.gcd_eq]
+      rfl
+    · rw [Nat.coprime_iff_gcd_eq_one, hxk.gcd_eq]
+      exact hβv
+  have ha' : IsUnit ((x₀ : ℕ) : ZMod (3 * k)) := (ZMod.isUnit_iff_coprime x₀ (3 * k)).mpr hcop
+  have hns := not_summable_primes_class (3 * k) (x₀ : ZMod (3 * k)) ha'
+  obtain ⟨g, hg⟩ : ∃ g : ℕ → ℝ, g = fun p : ℕ =>
+      if p.Prime ∧ (p : ZMod (3 * k)) = (x₀ : ZMod (3 * k)) then (1 : ℝ) / p else 0 := ⟨_, rfl⟩
+  rw [← hg] at hns
+  have hg0 : ∀ p, 0 ≤ g p := by
+    intro p
+    rw [hg]
+    dsimp only
+    split_ifs
+    · positivity
+    · exact le_rfl
+  obtain ⟨g', hg'⟩ : ∃ g' : ℕ → ℝ, g' = fun p : ℕ => if p ∈ E then 0 else g p := ⟨_, rfl⟩
+  have hg'0 : ∀ p, 0 ≤ g' p := by
+    intro p
+    rw [hg']
+    dsimp only
+    split_ifs
+    · exact le_rfl
+    · exact hg0 p
+  have hns' : ¬ Summable g' := by
+    intro h
+    apply hns
+    have hfin : Summable (fun p => if p ∈ E then g p else 0) :=
+      summable_of_ne_finset_zero (s := E) (fun p hp => if_neg hp)
+    refine (h.add hfin).congr (fun p => ?_)
+    rw [hg']
+    dsimp only
+    split_ifs <;> simp
+  have htend := (not_summable_iff_tendsto_nat_atTop_of_nonneg hg'0).mp hns'
+  obtain ⟨n, hn⟩ := (htend.eventually (Filter.eventually_ge_atTop M)).exists
+  refine ⟨(Finset.range n).filter
+    (fun p => (p.Prime ∧ (p : ZMod (3 * k)) = (x₀ : ZMod (3 * k))) ∧ p ∉ E), ?_, ?_⟩
+  · intro p hp
+    obtain ⟨_, ⟨hpp, hpa⟩, hpE⟩ := Finset.mem_filter.mp hp
+    have hmod : p ≡ x₀ [MOD 3 * k] := (ZMod.natCast_eq_natCast_iff p x₀ (3 * k)).mp hpa
+    have h3 : p ≡ x₀ [MOD 3] := Nat.ModEq.of_mul_right k hmod
+    have hk' : p ≡ x₀ [MOD k] := Nat.ModEq.of_mul_left 3 hmod
+    refine ⟨hpp, ?_, ?_, hpE⟩
+    · have h4 : p % 3 = 2 % 3 := h3.trans hx3
+      omega
+    · have h4 := (ZMod.natCast_eq_natCast_iff p β.val k).mpr (hk'.trans hxk)
+      rw [h4, ZMod.natCast_zmod_val]
+  · refine hn.trans (le_of_eq ?_)
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro p _
+    rw [hg', hg]
+    dsimp only
+    by_cases hE : p ∈ E
+    · rw [if_pos hE, if_neg (fun h => h.2 hE)]
+    · rw [if_neg hE]
+      by_cases hc : p.Prime ∧ (p : ZMod (3 * k)) = (x₀ : ZMod (3 * k))
+      · rw [if_pos hc, if_pos ⟨hc, hE⟩]
+      · rw [if_neg hc, if_neg (fun h => hc h.1)]
+
+/-- For `x` close to `1`, `p ^ (-x) ≥ 1 / (2 p)` uniformly over a finite set. -/
+lemma rpow_neg_ge (P : Finset ℕ) :
+    ∃ η : ℝ, 0 < η ∧ ∀ p ∈ P, 0 < p → ∀ x : ℝ, 1 < x → x < 1 + η →
+      1 / (2 * (p : ℝ)) ≤ (p : ℝ) ^ (-x) := by
+  obtain ⟨B, hB⟩ : ∃ B : ℕ, B = ∑ p ∈ P, p := ⟨_, rfl⟩
+  refine ⟨((B + 1 : ℕ) : ℝ)⁻¹, by positivity, ?_⟩
+  intro p hp hp0 x hx1 hx2
+  have hpB : p ≤ B := by
+    rw [hB]
+    exact Finset.single_le_sum (fun i _ => Nat.zero_le i) hp
+  have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp0
+  have hppos : (0 : ℝ) < p := by linarith
+  have h1 : (p : ℝ) ^ (x - 1) ≤ (p : ℝ) ^ (((B + 1 : ℕ) : ℝ)⁻¹) :=
+    Real.rpow_le_rpow_of_exponent_le hp1 (by linarith)
+  have h2 : (p : ℝ) ^ (((B + 1 : ℕ) : ℝ)⁻¹) ≤ ((2 : ℝ) ^ (B + 1)) ^ (((B + 1 : ℕ) : ℝ)⁻¹) := by
+    apply Real.rpow_le_rpow hppos.le _ (by positivity)
+    have h3 : p < 2 ^ (B + 1) := lt_of_le_of_lt hpB (lt_trans (Nat.lt_succ_self B) Nat.lt_two_pow_self)
+    exact_mod_cast h3.le
+  have h4 : ((2 : ℝ) ^ (B + 1)) ^ (((B + 1 : ℕ) : ℝ)⁻¹) = 2 :=
+    Real.pow_rpow_inv_natCast (by norm_num) (by omega)
+  have h5 : (p : ℝ) ^ (x - 1) ≤ 2 := by
+    rw [h4] at h2
+    exact h1.trans h2
+  have h6 : 0 < (p : ℝ) ^ (x - 1) := Real.rpow_pos_of_pos hppos _
+  have e : (p : ℝ) ^ (-x) = ((p : ℝ) ^ (x - 1))⁻¹ * (p : ℝ)⁻¹ := by
+    rw [← Real.rpow_neg hppos.le, ← Real.rpow_neg_one (p : ℝ), ← Real.rpow_add hppos]
+    congr 1
+    ring
+  rw [e, one_div, mul_inv]
+  apply mul_le_mul_of_nonneg_right _ (by positivity)
+  exact inv_anti₀ h6 h5
+
+/-- Equidistribution in the invertible classes modulo `k` (logarithmic density) for every
+nonnegative weight invariant under multiplication by suitable primes `≡ 2 (mod 3)`. -/
+lemma equidist (k : ℕ) [NeZero k] (hk3 : Nat.Coprime 3 k) (E : Finset ℕ) (ε : ℝ) (hε : 0 < ε) :
+    ∃ (P : Finset ℕ) (η : ℝ), 0 < η ∧ (∀ p ∈ P, p.Prime ∧ p % 3 = 2 ∧ p ∉ E) ∧
+      ∀ x : ℝ, 1 < x → x < 1 + η → ∀ a : ℕ → ℝ, (∀ m, 0 ≤ a m) →
+        Summable (fun m : ℕ => a m * (m : ℝ) ^ (-x)) → (∀ p ∈ P, ∀ m, a (p * m) = a m) →
+        ∀ β : ZMod k, IsUnit β →
+          ∑' m : ℕ, (if (m : ZMod k) = β then a m * (m : ℝ) ^ (-x) else 0)
+            ≤ (1 + ε) / k.totient * ∑' m : ℕ, a m * (m : ℝ) ^ (-x) := by
+  classical
+  obtain ⟨Nχ, hNχ⟩ : ∃ Nχ : ℕ, Nχ = Fintype.card (DirichletCharacter ℂ k) := ⟨_, rfl⟩
+  have hNpos : 0 < Nχ := by
+    rw [hNχ]
+    exact Fintype.card_pos
+  have hNposR : (0 : ℝ) < Nχ := by exact_mod_cast hNpos
+  obtain ⟨ε', hε'⟩ : ∃ ε' : ℝ, ε' = ε / Nχ := ⟨_, rfl⟩
+  have hε'0 : 0 < ε' := by rw [hε']; positivity
+  have hchoice : ∀ χ : DirichletCharacter ℂ k, ∃ Pχ : Finset ℕ,
+      (∀ p ∈ Pχ, p.Prime ∧ p % 3 = 2 ∧ p ∉ E) ∧
+      (χ ≠ 1 → ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ (∀ p ∈ Pχ, χ (p : ZMod k) = ζ)
+        ∧ 1 ≤ ε' ^ 2 * (1 + (1 - ζ.re) * ∑ p ∈ Pχ, (1 : ℝ) / p)) := by
+    intro χ
+    by_cases hχ : χ = 1
+    · exact ⟨∅, by simp, fun h => absurd hχ h⟩
+    · obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
+      have hnorm : ‖χ (u : ZMod k)‖ = 1 := DirichletCharacter.unit_norm_eq_one χ u
+      have hre : (χ (u : ZMod k)).re < 1 := by
+        rcases lt_or_eq_of_le ((Complex.re_le_norm _).trans hnorm.le) with h | h
+        · exact h
+        · exfalso
+          apply hu
+          have h2 := Complex.normSq_eq_norm_sq (χ (u : ZMod k))
+          rw [hnorm, Complex.normSq_apply, h] at h2
+          have him : (χ (u : ZMod k)).im = 0 := by nlinarith
+          exact Complex.ext (by simpa using h) (by simpa using him)
+      obtain ⟨Pχ, hP1, hP2⟩ := exists_primes_class k hk3 (u : ZMod k) u.isUnit E
+        (1 / ε' ^ 2 / (1 - (χ (u : ZMod k)).re))
+      refine ⟨Pχ, fun p hp => ⟨(hP1 p hp).1, (hP1 p hp).2.1, (hP1 p hp).2.2.2⟩, fun _ => ?_⟩
+      refine ⟨χ (u : ZMod k), hnorm, fun p hp => by rw [(hP1 p hp).2.2.1], ?_⟩
+      have hpos : 0 < 1 - (χ (u : ZMod k)).re := by linarith
+      have h3 : 1 / ε' ^ 2 ≤ (1 - (χ (u : ZMod k)).re) * ∑ p ∈ Pχ, (1 : ℝ) / p := by
+        have := mul_le_mul_of_nonneg_left hP2 hpos.le
+        have e : (1 - (χ (u : ZMod k)).re) * (1 / ε' ^ 2 / (1 - (χ (u : ZMod k)).re))
+            = 1 / ε' ^ 2 := by field_simp
+        linarith
+      have h4 : ε' ^ 2 * (1 / ε' ^ 2) = 1 := by field_simp
+      have h5 : 0 < ε' ^ 2 := by positivity
+      nlinarith
+  choose Pf hPf using hchoice
+  obtain ⟨P, hPdef⟩ : ∃ P : Finset ℕ, P = Finset.univ.biUnion Pf := ⟨_, rfl⟩
+  have hsub : ∀ χ, Pf χ ⊆ P := by
+    intro χ p hp
+    rw [hPdef, Finset.mem_biUnion]
+    exact ⟨χ, Finset.mem_univ _, hp⟩
+  have hPprop : ∀ p ∈ P, p.Prime ∧ p % 3 = 2 ∧ p ∉ E := by
+    intro p hp
+    rw [hPdef, Finset.mem_biUnion] at hp
+    obtain ⟨χ, _, hpχ⟩ := hp
+    exact (hPf χ).1 p hpχ
+  obtain ⟨η, hη, hηb⟩ := rpow_neg_ge P
+  refine ⟨P, η, hη, hPprop, ?_⟩
+  intro x hx1 hx2 a ha hs hinv β hβ
+  have hφ : (0 : ℝ) < k.totient := by exact_mod_cast Nat.totient_pos.mpr (NeZero.pos k)
+  have hD0 : 0 ≤ ∑' m : ℕ, a m * (m : ℝ) ^ (-x) :=
+    tsum_nonneg (fun m => mul_nonneg (ha m) (Real.rpow_nonneg (Nat.cast_nonneg m) _))
+  have hχbound : ∀ χ : DirichletCharacter ℂ k, χ ≠ 1 →
+      ‖∑' m : ℕ, (a m : ℂ) * χ (m : ZMod k) * (((m : ℝ) ^ (-x) : ℝ) : ℂ)‖
+        ≤ ε' * ∑' m : ℕ, a m * (m : ℝ) ^ (-x) := by
+    intro χ hχ
+    obtain ⟨ζ, hζ, hζp, hbig⟩ := (hPf χ).2 hχ
+    have h1 := char_sum_le χ x hx1 (Pf χ) (fun p hp => ((hPf χ).1 p hp).1) a ha hs
+      (fun p hp m => hinv p (hsub χ hp) m)
+    have hf : ∀ p ∈ Pf χ, 0 < (p : ℝ) ^ (-x) ∧ (p : ℝ) ^ (-x) < 1 := by
+      intro p hp
+      have hpp := ((hPf χ).1 p hp).1
+      have hp1 : (1 : ℝ) < p := by exact_mod_cast hpp.one_lt
+      exact ⟨Real.rpow_pos_of_pos (by linarith) _,
+        Real.rpow_lt_one_of_one_lt_of_neg hp1 (by linarith)⟩
+    have h2 := prod_ratio_le ζ hζ (fun p : ℕ => (p : ℝ) ^ (-x)) (Pf χ) hf
+    have hprodeq : ∏ p ∈ Pf χ, (1 - (p : ℝ) ^ (-x))
+          / ‖1 - χ (p : ZMod k) * (((p : ℝ) ^ (-x) : ℝ) : ℂ)‖
+        = ∏ p ∈ Pf χ, (1 - (p : ℝ) ^ (-x)) / ‖1 - ζ * (((p : ℝ) ^ (-x) : ℝ) : ℂ)‖ := by
+      apply Finset.prod_congr rfl
+      intro p hp
+      rw [hζp p hp]
+    rw [hprodeq] at h1
+    obtain ⟨Pi0, hPi0⟩ : ∃ Pi0 : ℝ, Pi0 = ∏ p ∈ Pf χ, (1 - (p : ℝ) ^ (-x))
+        / ‖1 - ζ * (((p : ℝ) ^ (-x) : ℝ) : ℂ)‖ := ⟨_, rfl⟩
+    rw [← hPi0] at h1 h2
+    have hPi00 : 0 ≤ Pi0 := by
+      rw [hPi0]
+      apply Finset.prod_nonneg
+      intro p hp
+      exact div_nonneg (by linarith [(hf p hp).2]) (norm_nonneg _)
+    have hre1 : ζ.re ≤ 1 := (Complex.re_le_norm ζ).trans hζ.le
+    have hsum : ∑ p ∈ Pf χ, (1 : ℝ) / p ≤ 2 * ∑ p ∈ Pf χ, (p : ℝ) ^ (-x) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_le_sum
+      intro p hp
+      have hpp := ((hPf χ).1 p hp).1
+      have := hηb p (hsub χ hp) hpp.pos x hx1 hx2
+      have hp0 : (0 : ℝ) < p := by exact_mod_cast hpp.pos
+      have e : (1 : ℝ) / p = 2 * (1 / (2 * (p : ℝ))) := by field_simp
+      rw [e]
+      linarith
+    have hT : 1 + (1 - ζ.re) * ∑ p ∈ Pf χ, (1 : ℝ) / p
+        ≤ 1 + 2 * (1 - ζ.re) * ∑ p ∈ Pf χ, (p : ℝ) ^ (-x) := by
+      have := mul_le_mul_of_nonneg_left hsum (by linarith : (0 : ℝ) ≤ 1 - ζ.re)
+      linarith
+    have hTpos : 0 < 1 + (1 - ζ.re) * ∑ p ∈ Pf χ, (1 : ℝ) / p := by
+      have : 0 ≤ (1 - ζ.re) * ∑ p ∈ Pf χ, (1 : ℝ) / p :=
+        mul_nonneg (by linarith) (Finset.sum_nonneg (fun p _ => by positivity))
+      linarith
+    have h3 : Pi0 ^ 2 * (1 + (1 - ζ.re) * ∑ p ∈ Pf χ, (1 : ℝ) / p) ≤ 1 :=
+      (mul_le_mul_of_nonneg_left hT (sq_nonneg Pi0)).trans h2
+    have h4 : Pi0 ^ 2 ≤ ε' ^ 2 := by
+      by_contra hneg
+      push Not at hneg
+      have := mul_lt_mul_of_pos_right hneg hTpos
+      linarith
+    have h5 : Pi0 ≤ ε' := (pow_le_pow_iff_left₀ hPi00 hε'0.le two_ne_zero).mp h4
+    exact h1.trans (mul_le_mul_of_nonneg_right h5 hD0)
+  have h6 := class_sum_le x a ha hs ε' hε'0.le hχbound β hβ
+  rw [← hNχ] at h6
+  have e : ((k.totient : ℕ) : ℝ)⁻¹ * (1 + (Nχ : ℝ) * ε') = (1 + ε) / k.totient := by
+    rw [hε']
+    field_simp
+  rw [e] at h6
+  exact h6
+
+end equidist
