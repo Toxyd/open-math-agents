@@ -295,3 +295,32 @@ pour tout m, alors Σ_m F(m) = (1 − z)^{-1}·Σ_{p ∤ m} F(m) (on sépare les
 - M8. Arcs et noyau de Fejér (perte d'un facteur constant acceptée), crible par classes modulo L, réduction depuis
   les couples (d, r) tels que 3·(4e(c − t³)/d − d²) est neuf fois un carré.
 - M9. Adaptation de la chaîne : un seul T convenable pour un ensemble fini de c, par sommation d'Abel.
+
+## Cœur analytique prouvé en Lean (2026-11-28, 15 h 25 UTC)
+
+`lean/e477_core.lean` (autonome, environ 2 600 lignes ; morceaux dans `build/core_*.lean`) :
+
+    theorem core_bound (c : ℤ) (hc0 : c ≠ 0) (C : ℝ)
+        (hC : ∀ y : ℕ, ((Spairs c y).card : ℝ) ≤ C * y)
+        (hsplit : ¬ Summable (fun p : ℕ => if Psplit c p then (1 : ℝ) / p else 0))
+        (L : ℕ) (hL : 0 < L) (g : ℤ) (hg : g ≠ 0) (ε : ℝ) (hε : 0 < ε) :
+        ∃ η : ℝ, 0 < η ∧ ∀ x : ℝ, 1 < x → x < 1 + η → ∀ Y : ℕ,
+          ∑ d ∈ (Finset.Icc 1 Y).filter (fun d => Nat.Coprime d L),
+            ‖Sx c (g * Linv L d) d‖ * (d : ℝ) ^ (-x) ≤ ε / (x - 1)
+
+Les deux hypothèses `hC` et `hsplit` sont exactement `MV` et `split_not_summable`, déjà prouvés. Axiomes standard.
+`Sx c a d` = Σ e(a·r/d) sur les racines cubiques r de c modulo d ; `Linv L d` = inverse de Bézout de L modulo d.
+
+Modules terminés : M1 (`core_roots`), M2 (`core_series`), M4 et M5 (`core_chars`), M6 (`core_weights`),
+M7 (`core_assembly`). Les fichiers `core_prefix*_scratch.lean` ne servent qu'à compiler ces morceaux isolément
+(copies de `Psplit`, `Spairs`, `sum_rpow_tail`) : ne pas les inclure dans l'assemblage final.
+
+### Reste à faire
+
+- M8. Passage des couples (d, r) « mauvais » aux sommes exponentielles : position de u/d dans les arcs de longueur
+  1/L (u = r·L̄ mod d, j = ⌊uL/d⌋, r ≡ −d·j mod L), majorant de type Fejér (|Σ_{k<N} e(k·y)|² ≥ N²/4 pour
+  |y| ≤ 1/(6N), N = L/3), comptage des classes j admissibles modulo L = ℓ₁…ℓ_n (exactement (ℓ+1)/2 par premier
+  ℓ ≡ 2 mod 3), traitement des d divisibles par un ℓ_i (ν(ℓ·d) = ν(d)).
+- M9. Chaîne : remplacer `LargeRange` par une version « il existe T arbitrairement grand » obtenue par sommation
+  d'Abel à partir de la borne en série de Dirichlet, pour un ensemble fini de c à la fois.
+- Fichier final : un seul fichier, sans guillemet double, sans l'énoncé `∃ T₀, c ∈ C → …`, moins de 30 minutes.
