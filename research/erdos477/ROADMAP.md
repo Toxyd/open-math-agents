@@ -386,3 +386,9 @@ M9 : `blocks_lower` (remplace la sommation d'Abel), `largeBad_card_le` (injectio
 
 Règles du vérificateur respectées : aucun guillemet double, aucun `#print`, aucun `set_option`, pas d'énoncé de la
 forme `∃ x, A → B` (le linter `existsImplication` de formal-conjectures lève une erreur), théorème final à la racine.
+
+## Soumis (2026-11-28, 15 h 52 UTC)
+
+Pull request : https://github.com/lefttosolve2/open-math-agents/pull/34744 (branche `oma/Erdos477.erdos_477.variants.X_pow_three`
+du fork). Bail rendu par `tools/oma.sh submit` ; la boucle de maintien du bail est arrêtée. Note finale : #160470.
+À suivre : verdict de l'intégration continue amont, puis fusion.
